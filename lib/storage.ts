@@ -33,6 +33,8 @@ export interface UserProfile {
   stripeCustomerId?: string
   subscriptionPlan?: 'starter' | 'professional' | 'district'
   totalPlansCreated?: number
+  /** Stripe checkout session IDs already credited for burst packs (idempotency) */
+  processedBurstSessions?: string[]
 }
 
 const BUCKET = 'lesson-plans'
@@ -72,6 +74,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
     stripeCustomerId: meta.stripeCustomerId as string | undefined,
     subscriptionPlan: meta.subscriptionPlan as 'starter' | 'professional' | 'district' | undefined,
     totalPlansCreated: (meta.totalPlansCreated as number) || 0,
+    processedBurstSessions: (meta.processedBurstSessions as string[]) || [],
   }
 }
 

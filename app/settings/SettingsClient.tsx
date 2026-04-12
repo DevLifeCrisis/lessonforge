@@ -80,7 +80,16 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
   const plansLeft = monthlyLimit === Infinity ? Infinity : Math.max(0, monthlyLimit - plansUsed)
   const burstPlans = profile?.burstPlans || 0
 
-  const statusColor = isActive ? 'green' : isTrial ? 'amber' : isPastDue ? 'red' : 'gray'
+  const statusStyles: Record<string, string> = {
+    active: 'bg-green-100 text-green-700',
+    trialing: 'bg-blue-100 text-blue-700',
+    trial: 'bg-blue-100 text-blue-700',
+    past_due: 'bg-red-100 text-red-700',
+    inactive: 'bg-gray-100 text-gray-700',
+    canceled: 'bg-gray-100 text-gray-700',
+  }
+  const statusKey = isActive ? 'active' : isTrial ? 'trial' : isPastDue ? 'past_due' : 'inactive'
+  const statusStyle = statusStyles[statusKey] || statusStyles.inactive
   const statusLabel = isActive ? 'Active' : isTrial ? 'Trial' : isPastDue ? 'Past Due' : 'Inactive'
 
   return (
@@ -126,7 +135,7 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
               <span className="text-lg font-bold text-gray-900">
                 {isActive && tierConfig ? tierConfig.name : 'No Active Plan'}
               </span>
-              <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-${statusColor}-100 text-${statusColor}-700`}>
+              <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${statusStyle}`}>
                 {statusLabel}
               </span>
             </div>

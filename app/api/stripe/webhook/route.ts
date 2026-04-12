@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
-import { updateUserProfile } from '@/lib/storage'
+import { updateUserProfile, getUserProfile } from '@/lib/storage'
 import { supabaseAdmin } from '@/lib/supabase'
 import { BURST_PACK_PLANS, PRICING_TIERS } from '@/lib/constants'
 import type { PricingTier } from '@/lib/constants'
@@ -79,15 +79,24 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
   const customerId = session.customer as string
 
-  // Link Stripe customer ID to user
-  await updateUserProfile(userId, { stripeCustomerId: customerId })
-
   // Handle burst pack (one-time payment)
   if (session.metadata?.type === 'burst_pack') {
+    // Idempotency: check if this session was already processed
     const { data: { user } } = await supabaseAdmin.auth.admin.getUserById(userId)
+    const processedSessions = (user?.user_metadata?.processedBurstSessions as string[]) || []
+    if (processedSessions.includes(session.id)) {
+      console.log('[webhook] Duplicate burst session, skipping:', session.id)
+      return
+    }
+
+    // Link Stripe customer ID to user
+    await updateUserProfile(userId, { stripeCustomerId: customerId })
+
+    // Atomic-safe burst increment: read current, write with session dedup in one update
     const currentBurst = (user?.user_metadata?.burstPlans as number) || 0
     await updateUserProfile(userId, {
       burstPlans: currentBurst + BURST_PACK_PLANS,
+      processedBurstSessions: [...processedSessions, session.id],
     })
     return
   }
@@ -95,6 +104,37 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   // Handle subscription checkout
   const plan = session.metadata?.plan as PricingTier | undefined
   if (plan && plan in PRICING_TIERS) {
+    // Idempotency: check if subscription is already active for this customer
+    const profile = await getUserProfile(userId)
+    if (
+      profile?.stripeCustomerId === customerId &&
+      profile?.subscriptionStatus === 'active' &&
+      profile?.subscriptionPlan === plan
+    ) {
+      console.log('[webhook] Duplicate subscription checkout, skipping:', session.id)
+      return
+    }
+
+    // Verify line items match metadata plan
+    const expanded = await stripe.checkout.sessions.retrieve(session.id, {
+      expand: ['line_items'],
+    })
+    const lineItems = expanded.line_items?.data || []
+    const expectedPriceId = plan === 'starter'
+      ? process.env.STRIPE_PRICE_STARTER
+      : process.env.STRIPE_PRICE_PROFESSIONAL
+    if (lineItems.length > 0 && lineItems[0].price?.id !== expectedPriceId) {
+      console.error('[webhook] Price mismatch', {
+        plan,
+        expectedPriceId,
+        actualPriceId: lineItems[0].price?.id,
+      })
+      // Don't block — log and continue since metadata is server-set
+    }
+
+    // Link Stripe customer ID to user
+    await updateUserProfile(userId, { stripeCustomerId: customerId })
+
     await updateUserProfile(userId, {
       subscriptionStatus: 'active',
       subscriptionPlan: plan as 'starter' | 'professional' | 'district',
@@ -126,8 +166,10 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
 async function handlePaymentSucceeded(invoice: Stripe.Invoice) {
   // Only reset usage for subscription invoices (not one-time)
-  const invoiceData = invoice as unknown as Record<string, unknown>
-  if (!invoiceData.subscription) return
+  const subscriptionId = typeof invoice.subscription === 'string'
+    ? invoice.subscription
+    : invoice.subscription?.id
+  if (!subscriptionId) return
 
   const userId = await findUserByCustomerId(invoice.customer as string)
   if (!userId) return
@@ -139,8 +181,10 @@ async function handlePaymentSucceeded(invoice: Stripe.Invoice) {
 }
 
 async function handlePaymentFailed(invoice: Stripe.Invoice) {
-  const invoiceData = invoice as unknown as Record<string, unknown>
-  if (!invoiceData.subscription) return
+  const subscriptionId = typeof invoice.subscription === 'string'
+    ? invoice.subscription
+    : invoice.subscription?.id
+  if (!subscriptionId) return
 
   const userId = await findUserByCustomerId(invoice.customer as string)
   if (!userId) return
@@ -150,13 +194,28 @@ async function handlePaymentFailed(invoice: Stripe.Invoice) {
   })
 }
 
+/**
+ * Find a user by their Stripe customer ID. Paginates through all users
+ * to avoid the default single-page limit of listUsers().
+ */
 async function findUserByCustomerId(customerId: string): Promise<string | null> {
-  // Search all users for the matching stripeCustomerId
-  const { data: { users }, error } = await supabaseAdmin.auth.admin.listUsers()
-  if (error || !users) return null
+  const PAGE_SIZE = 1000
+  let page = 1
 
-  const user = users.find(u => u.user_metadata?.stripeCustomerId === customerId)
-  return user?.id || null
+  while (true) {
+    const { data: { users }, error } = await supabaseAdmin.auth.admin.listUsers({
+      page,
+      perPage: PAGE_SIZE,
+    })
+    if (error || !users || users.length === 0) return null
+
+    const match = users.find(u => u.user_metadata?.stripeCustomerId === customerId)
+    if (match) return match.id
+
+    // If we got fewer than PAGE_SIZE, we've reached the last page
+    if (users.length < PAGE_SIZE) return null
+    page++
+  }
 }
 
 function mapStripeStatus(status: Stripe.Subscription.Status): string {

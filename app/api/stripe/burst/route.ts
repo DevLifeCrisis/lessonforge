@@ -6,6 +6,15 @@ import { rateLimit, getRequestIdentifier } from '@/lib/rateLimit'
 
 export async function POST(req: NextRequest) {
   try {
+    // No request body expected for burst pack purchase — reject non-empty bodies
+    const bodyText = await req.text()
+    if (bodyText) {
+      return NextResponse.json(
+        { error: 'Unexpected request body', code: 'VALIDATION_FAILED' },
+        { status: 400 }
+      )
+    }
+
     // Rate limit: 10 burst purchases per 15 minutes per IP
     const identifier = getRequestIdentifier(req, 'stripe-burst')
     const rl = rateLimit(identifier, { limit: 10, windowMs: 15 * 60 * 1000 })
