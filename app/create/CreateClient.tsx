@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import FallbackImage from '@/components/FallbackImage'
 import { Sparkles, Loader2, AlertCircle, ChevronDown } from 'lucide-react'
 import { GRADES, SUBJECTS, US_STATES } from '@/lib/constants'
@@ -15,12 +15,23 @@ interface CreateClientProps {
 
 export default function CreateClient({ profile, isAdmin }: CreateClientProps) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+
+  // Pre-fill from template URL params
+  const templateGrade = searchParams.get('grade') || ''
+  const templateSubject = searchParams.get('subject') || ''
+  const templateTopic = searchParams.get('topic') || ''
+  const templateDuration = searchParams.get('duration') || '50 minutes'
+  // templateId available for analytics/tracking if needed
+  const _templateId = searchParams.get('templateId') || ''
+  void _templateId
+
   const [form, setForm] = useState({
-    grade: '',
-    subject: '',
+    grade: templateGrade,
+    subject: templateSubject,
     standardsState: '',
-    topic: '',
-    duration: '50 minutes',
+    topic: templateTopic,
+    duration: templateDuration,
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')

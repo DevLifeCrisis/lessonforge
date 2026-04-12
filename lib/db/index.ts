@@ -11,6 +11,7 @@ export type { DbProfile } from './profiles'
 export {
   getLessonById,
   listLessons,
+  getLessonsByDateRange,
   createLesson,
   createLessonWithId,
   updateLesson,
@@ -45,6 +46,26 @@ export {
   findReferrerByCode,
 } from './referrals'
 export type { DbReferral } from './referrals'
+
+export {
+  createUnit,
+  getUnit,
+  listUnits,
+  updateUnit,
+  deleteUnit,
+  addLessonToUnit,
+  removeLessonFromUnit,
+  reorderLessons,
+} from './units'
+export type { DbUnitPlan, DbUnitPlanLesson, UnitPlanWithLessons } from './units'
+
+export {
+  listTemplates,
+  getTemplateById,
+  createTemplate,
+  deleteTemplate,
+} from './templates'
+export type { DbTemplate, TemplateFilters } from './templates'
 
 export {
   // Types

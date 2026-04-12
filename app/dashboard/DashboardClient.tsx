@@ -2,12 +2,13 @@
 
 import FallbackImage from '@/components/FallbackImage'
 import Link from 'next/link'
-import { Plus, BookOpen, TrendingUp, Clock, Sparkles, Library, Gift } from 'lucide-react'
+import { Plus, BookOpen, TrendingUp, Clock, Sparkles, Library, Gift, Calendar } from 'lucide-react'
 import UsageMeter from '@/components/UsageMeter'
 import OnboardingModal from '@/components/OnboardingModal'
 import LessonPlanCard from '@/components/LessonPlanCard'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner'
 import type { LessonPlan, UserProfile } from '@/lib/storage'
+import type { DbLessonPlan } from '@/lib/db/lessons'
 import type { Session } from 'next-auth'
 import { PRICING_TIERS, FREE_TRIAL_PLANS } from '@/lib/constants'
 
@@ -25,9 +26,10 @@ interface DashboardClientProps {
   totalPlans: number
   emailVerified: boolean
   onboardingCompleted: boolean
+  thisWeekLessons: DbLessonPlan[]
 }
 
-export default function DashboardClient({ user, profile, recentPlans, totalPlans, emailVerified, onboardingCompleted }: DashboardClientProps) {
+export default function DashboardClient({ user, profile, recentPlans, totalPlans, emailVerified, onboardingCompleted, thisWeekLessons }: DashboardClientProps) {
   const isActive = profile?.subscriptionStatus === 'active'
   const isTrial = profile?.subscriptionStatus === 'trial'
   const canCreate = isActive || isTrial
@@ -198,6 +200,54 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
           <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Burst Plans</div>
         </div>
       </div>
+
+      {/* This Week Section */}
+      {thisWeekLessons.length > 0 && (
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-indigo-600" />
+              <h2 className="font-bold text-gray-900 dark:text-white text-lg">This Week</h2>
+            </div>
+            <Link href="/calendar" className="text-sm text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300">
+              View Calendar
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {thisWeekLessons.slice(0, 4).map(lesson => (
+              <Link
+                key={lesson.id}
+                href={`/lesson/${lesson.id}`}
+                className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md transition-shadow"
+              >
+                <div className="text-xs text-indigo-600 dark:text-indigo-400 font-medium mb-1">
+                  {lesson.scheduled_date
+                    ? new Date(lesson.scheduled_date + 'T12:00:00').toLocaleDateString('en-US', {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                      })
+                    : 'Unscheduled'}
+                </div>
+                <div className="text-sm font-semibold text-gray-900 dark:text-white truncate mb-1">
+                  {lesson.title}
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  {lesson.subject} - {lesson.grade}
+                </div>
+              </Link>
+            ))}
+          </div>
+          {thisWeekLessons.length > 4 && (
+            <Link
+              href="/calendar"
+              className="block text-center py-2 text-sm text-indigo-600 hover:text-indigo-700 font-medium mt-2"
+            >
+              +{thisWeekLessons.length - 4} more this week
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Recent Plans */}
