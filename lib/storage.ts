@@ -1,5 +1,6 @@
 import { supabaseAdmin } from './supabase'
 import { v4 as uuidv4 } from 'uuid'
+import { FREE_TRIAL_PLANS, PRICING_TIERS } from './constants'
 
 export interface LessonPlan {
   id: string
@@ -23,12 +24,15 @@ export interface LessonPlan {
 export interface UserProfile {
   name: string
   role: 'teacher' | 'admin'
-  subscriptionStatus: 'active' | 'inactive' | 'trial'
+  subscriptionStatus: 'active' | 'inactive' | 'trial' | 'past_due'
   plansUsedThisMonth: number
   burstPlans: number
   referralCode: string
   referredBy?: string
   monthResetDate: string
+  stripeCustomerId?: string
+  subscriptionPlan?: 'starter' | 'professional' | 'district'
+  totalPlansCreated?: number
 }
 
 const BUCKET = 'lesson-plans'
@@ -59,12 +63,15 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   return {
     name: (meta.name as string) || user.email?.split('@')[0] || 'Teacher',
     role: (meta.role as 'teacher' | 'admin') || 'teacher',
-    subscriptionStatus: (meta.subscriptionStatus as 'active' | 'inactive' | 'trial') || 'inactive',
+    subscriptionStatus: (meta.subscriptionStatus as 'active' | 'inactive' | 'trial' | 'past_due') || 'inactive',
     plansUsedThisMonth: plansUsed,
     burstPlans: (meta.burstPlans as number) || 0,
     referralCode: (meta.referralCode as string) || generateReferralCode(userId),
     referredBy: meta.referredBy as string | undefined,
     monthResetDate: (meta.monthResetDate as string) || now.toISOString(),
+    stripeCustomerId: meta.stripeCustomerId as string | undefined,
+    subscriptionPlan: meta.subscriptionPlan as 'starter' | 'professional' | 'district' | undefined,
+    totalPlansCreated: (meta.totalPlansCreated as number) || 0,
   }
 }
 
@@ -178,19 +185,39 @@ export async function incrementPlansUsed(userId: string): Promise<void> {
 
   await updateUserProfile(userId, {
     plansUsedThisMonth: profile.plansUsedThisMonth + 1,
+    totalPlansCreated: (profile.totalPlansCreated || 0) + 1,
   })
 }
 
-export async function canCreatePlan(userId: string): Promise<{ allowed: boolean; reason?: string; plansLeft: number; burstLeft: number }> {
+export async function canCreatePlan(userId: string): Promise<{ allowed: boolean; reason?: string; plansLeft: number; burstLeft: number; isTrial?: boolean }> {
   const profile = await getUserProfile(userId)
   if (!profile) return { allowed: false, reason: 'Profile not found', plansLeft: 0, burstLeft: 0 }
+
+  // Trial users: 3 total plans (not per month)
+  if (profile.subscriptionStatus === 'trial') {
+    const totalUsed = profile.totalPlansCreated || 0
+    const trialLeft = Math.max(0, FREE_TRIAL_PLANS - totalUsed)
+    if (trialLeft > 0) {
+      return { allowed: true, plansLeft: trialLeft, burstLeft: 0, isTrial: true }
+    }
+    return {
+      allowed: false,
+      reason: 'Free trial plans used. Subscribe to continue creating lesson plans.',
+      plansLeft: 0,
+      burstLeft: 0,
+      isTrial: true,
+    }
+  }
 
   if (profile.subscriptionStatus !== 'active') {
     return { allowed: false, reason: 'No active subscription', plansLeft: 0, burstLeft: 0 }
   }
 
-  const MONTHLY_LIMIT = 15
-  const plansLeft = Math.max(0, MONTHLY_LIMIT - profile.plansUsedThisMonth)
+  // Get plan-specific monthly limit
+  const tier = profile.subscriptionPlan || 'starter'
+  const tierConfig = PRICING_TIERS[tier]
+  const monthlyLimit = tierConfig ? tierConfig.plansPerMonth : 15
+  const plansLeft = Math.max(0, monthlyLimit - profile.plansUsedThisMonth)
   const burstLeft = profile.burstPlans
 
   if (plansLeft > 0) {
