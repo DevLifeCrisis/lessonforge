@@ -100,3 +100,41 @@ export {
   isDistrictAdmin,
   getDistrictForUser,
 } from './districts'
+
+export {
+  // Types
+  type DbAssessment,
+  type DbAssessmentQuestion,
+  type DbAssessmentWithQuestions,
+  type McOption,
+  type QuestionType,
+
+  // Assessment CRUD
+  createAssessment,
+  getAssessment,
+  listAssessments,
+  updateAssessment,
+  deleteAssessment,
+
+  // Question CRUD
+  addQuestion,
+  updateQuestion,
+  deleteQuestion,
+  reorderQuestions,
+
+  // Join query
+  getAssessmentWithQuestions,
+} from './assessments'
+
+export {
+  // Types
+  type DbAssessmentResult,
+  type AnswerEntry,
+  type AssessmentStats,
+  type QuestionStat,
+
+  // CRUD
+  recordResult,
+  getResultsForAssessment,
+  getAssessmentStats,
+} from './assessment-results'
