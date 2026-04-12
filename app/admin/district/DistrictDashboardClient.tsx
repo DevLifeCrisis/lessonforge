@@ -208,7 +208,7 @@ export default function DistrictDashboardClient() {
   }
 
   const seatsUsed = members.length
-  const seatTotal = district?.seat_count ?? 50
+  const seatTotal = district?.seat_count ?? 0
 
   const tabs: Array<{ id: Tab; label: string; icon: typeof Building2 }> = [
     { id: 'overview', label: 'Overview', icon: Building2 },

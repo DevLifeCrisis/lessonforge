@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { parseBody, z } from '@/lib/validation'
+import { rateLimit, getRequestIdentifier } from '@/lib/rateLimit'
 import {
   getDistrictByAdmin,
   listDistrictMembers,
@@ -20,8 +21,14 @@ async function requireDistrictAdmin() {
 }
 
 // GET — list all members of the admin's district
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    // Rate limiting
+    const rl = rateLimit(getRequestIdentifier(req, 'district-members-get'), { limit: 30, windowMs: 60_000 })
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Too many requests', code: 'RATE_LIMITED' }, { status: 429 })
+    }
+
     const auth = await requireDistrictAdmin()
     if ('error' in auth) {
       return NextResponse.json(
@@ -48,6 +55,12 @@ const InviteMemberSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    // Rate limiting
+    const rl = rateLimit(getRequestIdentifier(req, 'district-members-post'), { limit: 30, windowMs: 60_000 })
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Too many requests', code: 'RATE_LIMITED' }, { status: 429 })
+    }
+
     const auth = await requireDistrictAdmin()
     if ('error' in auth) {
       return NextResponse.json(
@@ -91,6 +104,12 @@ const RemoveMemberSchema = z.object({
 
 export async function DELETE(req: NextRequest) {
   try {
+    // Rate limiting
+    const rl = rateLimit(getRequestIdentifier(req, 'district-members-delete'), { limit: 30, windowMs: 60_000 })
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Too many requests', code: 'RATE_LIMITED' }, { status: 429 })
+    }
+
     const auth = await requireDistrictAdmin()
     if ('error' in auth) {
       return NextResponse.json(
@@ -107,6 +126,14 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json(
         { error: 'Cannot remove yourself', code: 'SELF_REMOVE' },
         { status: 400 }
+      )
+    }
+
+    // CRITICAL #2: Prevent removing the primary district administrator
+    if (parsed.data.user_id === auth.district.admin_user_id) {
+      return NextResponse.json(
+        { error: 'Cannot remove the district administrator', code: 'ADMIN_PROTECTED' },
+        { status: 403 }
       )
     }
 

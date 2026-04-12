@@ -17,6 +17,7 @@ export {
 
   // Invites
   createDistrictInvite,
+  getDistrictInviteById,
   listDistrictInvites,
   cancelDistrictInvite,
   resendDistrictInvite,

@@ -117,20 +117,37 @@ export async function listDistrictMembers(districtId: string): Promise<DistrictM
 
   if (error || !data) return []
 
-  // Enrich with profile data from auth
-  const enriched: DistrictMember[] = []
-  for (const member of data) {
-    const { data: { user } } = await supabaseAdmin.auth.admin.getUserById(member.user_id)
-    const meta = user?.user_metadata as Record<string, unknown> | undefined
-    enriched.push({
-      ...(member as DistrictMember),
-      name: (meta?.name as string) || user?.email?.split('@')[0] || 'Unknown',
-      email: user?.email || '',
-      plans_used_this_month: (meta?.plansUsedThisMonth as number) || 0,
-    })
+  // FIX #9: Batch-fetch all user profiles instead of N+1 individual calls
+  const memberUserIds = data.map(m => m.user_id as string)
+  const userMap = new Map<string, { email: string; name: string; plansUsedThisMonth: number }>()
+
+  // Supabase admin listUsers doesn't support filtering by IDs, so we still need getUserById
+  // but we can parallelize the calls instead of sequential iteration
+  const userResults = await Promise.all(
+    memberUserIds.map(id => supabaseAdmin.auth.admin.getUserById(id))
+  )
+
+  for (const result of userResults) {
+    const user = result.data?.user
+    if (user) {
+      const meta = user.user_metadata as Record<string, unknown> | undefined
+      userMap.set(user.id, {
+        email: user.email || '',
+        name: (meta?.name as string) || user.email?.split('@')[0] || 'Unknown',
+        plansUsedThisMonth: (meta?.plansUsedThisMonth as number) || 0,
+      })
+    }
   }
 
-  return enriched
+  return data.map(member => {
+    const profile = userMap.get(member.user_id as string)
+    return {
+      ...(member as DistrictMember),
+      name: profile?.name || 'Unknown',
+      email: profile?.email || '',
+      plans_used_this_month: profile?.plansUsedThisMonth || 0,
+    }
+  })
 }
 
 export async function addDistrictMember(
@@ -177,11 +194,16 @@ export async function createDistrictInvite(
 ): Promise<DistrictInvite> {
   const { data, error } = await supabaseAdmin
     .from('district_invites')
-    .insert({
-      district_id: districtId,
-      email,
-      invited_by: invitedBy,
-    })
+    .upsert(
+      {
+        district_id: districtId,
+        email,
+        invited_by: invitedBy,
+        status: 'pending',
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      },
+      { onConflict: 'district_id,email' }
+    )
     .select()
     .single()
 
@@ -198,6 +220,17 @@ export async function listDistrictInvites(districtId: string): Promise<DistrictI
 
   if (error || !data) return []
   return data as DistrictInvite[]
+}
+
+export async function getDistrictInviteById(inviteId: string): Promise<DistrictInvite | null> {
+  const { data, error } = await supabaseAdmin
+    .from('district_invites')
+    .select('*')
+    .eq('id', inviteId)
+    .single()
+
+  if (error || !data) return null
+  return data as DistrictInvite
 }
 
 export async function cancelDistrictInvite(inviteId: string): Promise<void> {
@@ -238,14 +271,25 @@ export async function getPendingInviteByEmail(email: string): Promise<DistrictIn
 }
 
 export async function acceptDistrictInvite(inviteId: string, userId: string): Promise<void> {
-  // Get the invite
+  // FIX #5: Only accept pending, non-expired invites
   const { data: invite, error: fetchError } = await supabaseAdmin
     .from('district_invites')
     .select('*')
     .eq('id', inviteId)
+    .eq('status', 'pending')
+    .gte('expires_at', new Date().toISOString())
     .single()
 
-  if (fetchError || !invite) throw new Error('Invite not found')
+  if (fetchError || !invite) throw new Error('Invite not found, already used, or expired')
+
+  // FIX #4: Check seat capacity before joining
+  const district = await getDistrict(invite.district_id)
+  if (!district) throw new Error('District not found')
+
+  const currentMembers = await listDistrictMembers(district.id)
+  if (currentMembers.length >= district.seat_count) {
+    throw new Error('District has reached its seat limit')
+  }
 
   // Add user as member
   await addDistrictMember(invite.district_id, userId, 'teacher')

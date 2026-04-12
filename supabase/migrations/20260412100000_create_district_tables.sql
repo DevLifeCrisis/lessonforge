@@ -3,7 +3,7 @@ CREATE TABLE public.districts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   slug TEXT UNIQUE NOT NULL,
-  admin_user_id UUID NOT NULL REFERENCES public.profiles(id),
+  admin_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
   seat_count INTEGER NOT NULL DEFAULT 50,
   stripe_customer_id TEXT,
   stripe_subscription_id TEXT,
@@ -31,7 +31,8 @@ CREATE TABLE public.district_invites (
   invited_by UUID NOT NULL REFERENCES public.profiles(id),
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'expired')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  expires_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '7 days')
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '7 days'),
+  UNIQUE(district_id, email)
 );
 
 -- Indexes
