@@ -2,16 +2,20 @@ import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
 import { getUserProfile, listLessonPlans } from '@/lib/storage'
+import { supabaseAdmin } from '@/lib/supabase'
 import DashboardClient from './DashboardClient'
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions)
   if (!session?.user?.id) redirect('/auth/signin')
 
-  const [profile, recentPlans] = await Promise.all([
+  const [profile, recentPlans, supaUser] = await Promise.all([
     getUserProfile(session.user.id),
     listLessonPlans(session.user.id),
+    supabaseAdmin.auth.admin.getUserById(session.user.id),
   ])
+
+  const emailVerified = Boolean(supaUser.data?.user?.email_confirmed_at)
 
   return (
     <DashboardClient
@@ -19,6 +23,7 @@ export default async function DashboardPage() {
       profile={profile}
       recentPlans={recentPlans.slice(0, 6)}
       totalPlans={recentPlans.length}
+      emailVerified={emailVerified}
     />
   )
 }

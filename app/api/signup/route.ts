@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email,
       password,
-      email_confirm: true,
+      email_confirm: false,
       user_metadata: {
         name,
         role: 'teacher',

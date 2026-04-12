@@ -51,6 +51,7 @@ export default function LessonPlanCard({ plan, onDelete }: LessonPlanCardProps) 
         <div className="border-t border-gray-100 px-4 sm:px-5 py-2 flex justify-end">
           <button
             onClick={() => onDelete(plan.id)}
+            aria-label={`Delete lesson plan: ${plan.title}`}
             className="text-xs text-gray-400 hover:text-red-600 flex items-center gap-1 min-h-[36px] px-2 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
