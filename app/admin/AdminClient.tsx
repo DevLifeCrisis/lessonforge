@@ -15,6 +15,12 @@ interface AdminUser {
   createdAt: string
 }
 
+const statColorMap = {
+  indigo: { bg: 'bg-indigo-100', text: 'text-indigo-600' },
+  green: { bg: 'bg-green-100', text: 'text-green-600' },
+  amber: { bg: 'bg-amber-100', text: 'text-amber-600' },
+} as const
+
 export default function AdminClient() {
   const [users, setUsers] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(true)
@@ -82,13 +88,13 @@ export default function AdminClient() {
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         {[
-          { icon: Users, label: 'Total Users', value: stats.total, color: 'indigo' },
-          { icon: CheckCircle, label: 'Active Subscriptions', value: stats.active, color: 'green' },
-          { icon: BookOpen, label: 'Plans Used (Month)', value: stats.totalPlansUsed, color: 'amber' },
+          { icon: Users, label: 'Total Users', value: stats.total, color: 'indigo' as const },
+          { icon: CheckCircle, label: 'Active Subscriptions', value: stats.active, color: 'green' as const },
+          { icon: BookOpen, label: 'Plans Used (Month)', value: stats.totalPlansUsed, color: 'amber' as const },
         ].map(stat => (
           <div key={stat.label} className="bg-white rounded-xl border border-gray-200 p-5">
-            <div className={`w-10 h-10 bg-${stat.color}-100 rounded-xl flex items-center justify-center mb-3`}>
-              <stat.icon className={`w-5 h-5 text-${stat.color}-600`} />
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${statColorMap[stat.color].bg}`}>
+              <stat.icon className={`w-5 h-5 ${statColorMap[stat.color].text}`} />
             </div>
             <div className="text-2xl font-bold text-gray-900">{stat.value}</div>
             <div className="text-sm text-gray-500 mt-0.5">{stat.label}</div>
