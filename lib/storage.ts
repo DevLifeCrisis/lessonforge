@@ -157,16 +157,17 @@ export async function listLessonPlans(userId: string): Promise<LessonPlan[]> {
 
   if (error || !data) return []
 
-  const plans: LessonPlan[] = []
-  for (const file of data) {
-    if (file.name.endsWith('.json')) {
+  const jsonFiles = data.filter(file => file.name.endsWith('.json'))
+  const plans = await Promise.all(
+    jsonFiles.map(file => {
       const planId = file.name.replace('.json', '')
-      const plan = await getLessonPlan(userId, planId)
-      if (plan) plans.push(plan)
-    }
-  }
+      return getLessonPlan(userId, planId)
+    })
+  )
 
-  return plans.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  return plans
+    .filter((plan): plan is LessonPlan => plan !== null)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 }
 
 export async function deleteLessonPlan(userId: string, planId: string): Promise<void> {
