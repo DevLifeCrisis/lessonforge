@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import FallbackImage from '@/components/FallbackImage'
 import Link from 'next/link'
 import { Plus, BookOpen, TrendingUp, Clock, Sparkles, Library, Gift } from 'lucide-react'
 import UsageMeter from '@/components/UsageMeter'
@@ -98,7 +98,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
       {isTrial && trialPlansLeft === 0 && (
         <div className="mb-8 relative rounded-2xl overflow-hidden">
           <div className="absolute inset-0">
-            <Image
+            <FallbackImage
               src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&q=80"
               alt="Teachers collaborating"
               fill
@@ -130,7 +130,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
       {!isActive && !isTrial && (
         <div className="mb-8 relative rounded-2xl overflow-hidden">
           <div className="absolute inset-0">
-            <Image
+            <FallbackImage
               src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&q=80"
               alt="Teachers collaborating"
               fill
@@ -285,7 +285,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
           {/* Quick Create */}
           {canCreate && (
             <div className="relative rounded-xl overflow-hidden">
-              <Image
+              <FallbackImage
                 src="https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=600&q=80"
                 alt="Books and education"
                 width={400}

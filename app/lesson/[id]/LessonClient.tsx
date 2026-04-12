@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -38,6 +38,31 @@ export default function LessonClient({ plan }: LessonClientProps) {
   const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null)
   const [showExportMenu, setShowExportMenu] = useState(false)
   const [title, setTitle] = useState(plan.title)
+  const exportRef = useRef<HTMLDivElement>(null)
+
+  // Close export dropdown on click outside (#34)
+  useEffect(() => {
+    if (!showExportMenu) return
+    const handleClickOutside = (e: MouseEvent) => {
+      if (exportRef.current && !exportRef.current.contains(e.target as Node)) {
+        setShowExportMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showExportMenu])
+
+  // Unsaved changes warning (#65)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [hasUnsavedChanges])
 
   const editor = useEditor({
     extensions: [
@@ -52,6 +77,9 @@ export default function LessonClient({ plan }: LessonClientProps) {
         class: 'prose prose-sm sm:prose max-w-none focus:outline-none min-h-[400px] p-4 sm:p-6',
       },
     },
+    onUpdate: () => {
+      setHasUnsavedChanges(true)
+    },
   })
 
   const handleSave = useCallback(async () => {
@@ -65,6 +93,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
         body: JSON.stringify({ title, htmlContent }),
       })
       setSaved(true)
+      setHasUnsavedChanges(false)
       setTimeout(() => setSaved(false), 3000)
     } catch (err) {
       console.error('Save failed:', err)
@@ -214,7 +243,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
         {/* Action buttons */}
         <div className="flex items-center gap-2">
           {/* Export dropdown */}
-          <div className="relative">
+          <div className="relative" ref={exportRef}>
             <button
               onClick={() => setShowExportMenu(v => !v)}
               disabled={isExporting}

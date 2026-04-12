@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Image from 'next/image'
+import FallbackImage from '@/components/FallbackImage'
 import { Sparkles, Loader2, AlertCircle, ChevronDown } from 'lucide-react'
 import { GRADES, SUBJECTS, US_STATES } from '@/lib/constants'
 import type { UserProfile } from '@/lib/storage'
@@ -234,7 +234,7 @@ export default function CreateClient({ profile, isAdmin }: CreateClientProps) {
         <div className="space-y-6">
           {/* Hero image */}
           <div className="relative rounded-2xl overflow-hidden">
-            <Image
+            <FallbackImage
               src="https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=800&q=80"
               alt="Teacher planning lesson at desk"
               width={800}

@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import FallbackImage from '@/components/FallbackImage'
 import { Search, Plus, BookOpen, Filter } from 'lucide-react'
 import LessonPlanCard from '@/components/LessonPlanCard'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
@@ -143,7 +143,7 @@ export default function LibraryClient({ plans: initialPlans }: LibraryClientProp
       {plans.length === 0 ? (
         <div className="text-center py-16">
           <div className="relative w-full max-w-md mx-auto mb-8 rounded-2xl overflow-hidden">
-            <Image
+            <FallbackImage
               src="https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=800&q=80"
               alt="Empty library"
               width={600}

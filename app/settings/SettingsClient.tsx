@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
+import FallbackImage from '@/components/FallbackImage'
 import Link from 'next/link'
 import {
   User, CreditCard, Gift, Zap, CheckCircle, Copy,
@@ -14,12 +14,42 @@ import type { Session } from 'next-auth'
 interface SettingsClientProps {
   user: Session['user']
   profile: UserProfile | null
+  memberSince: string
 }
 
-export default function SettingsClient({ user, profile }: SettingsClientProps) {
+export default function SettingsClient({ user, profile, memberSince }: SettingsClientProps) {
   const [copied, setCopied] = useState(false)
   const [portalLoading, setPortalLoading] = useState(false)
   const [burstLoading, setBurstLoading] = useState(false)
+  const [editingName, setEditingName] = useState(false)
+  const [nameValue, setNameValue] = useState(profile?.name || user.name || '')
+  const [savingName, setSavingName] = useState(false)
+
+  const handleSaveName = async () => {
+    if (!nameValue.trim() || nameValue === (profile?.name || user.name)) {
+      setEditingName(false)
+      return
+    }
+    setSavingName(true)
+    try {
+      await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: nameValue.trim() }),
+      })
+    } catch {
+      // Revert on error
+      setNameValue(profile?.name || user.name || '')
+    } finally {
+      setSavingName(false)
+      setEditingName(false)
+    }
+  }
+
+  const formattedMemberSince = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(memberSince))
 
   const copyReferralCode = () => {
     if (profile?.referralCode) {
@@ -104,8 +134,43 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-xs text-gray-500 uppercase tracking-wide">Name</label>
-            <p className="text-gray-900 font-medium mt-0.5">{profile?.name || user.name || '—'}</p>
+            <label className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Name</label>
+            {editingName ? (
+              <div className="flex items-center gap-2 mt-0.5">
+                <input
+                  type="text"
+                  value={nameValue}
+                  onChange={e => setNameValue(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') handleSaveName() }}
+                  className="flex-1 px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  autoFocus
+                  disabled={savingName}
+                />
+                <button
+                  onClick={handleSaveName}
+                  disabled={savingName}
+                  className="text-xs text-indigo-600 dark:text-indigo-400 font-medium hover:underline disabled:opacity-50"
+                >
+                  {savingName ? 'Saving...' : 'Save'}
+                </button>
+                <button
+                  onClick={() => { setEditingName(false); setNameValue(profile?.name || user.name || '') }}
+                  className="text-xs text-gray-500 hover:underline"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 mt-0.5">
+                <p className="text-gray-900 dark:text-gray-100 font-medium">{nameValue || '—'}</p>
+                <button
+                  onClick={() => setEditingName(true)}
+                  className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  Edit
+                </button>
+              </div>
+            )}
           </div>
           <div>
             <label className="text-xs text-gray-500 uppercase tracking-wide">Email</label>
@@ -117,7 +182,7 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
           </div>
           <div>
             <label className="text-xs text-gray-500 uppercase tracking-wide">Member Since</label>
-            <p className="text-gray-900 font-medium mt-0.5">March 2026</p>
+            <p className="text-gray-900 dark:text-gray-100 font-medium mt-0.5">{formattedMemberSince}</p>
           </div>
         </div>
       </section>
@@ -227,7 +292,7 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
         </div>
 
         <div className="relative rounded-xl overflow-hidden mb-5">
-          <Image
+          <FallbackImage
             src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800&q=80"
             alt="Teachers collaborating and sharing"
             width={600}
@@ -270,7 +335,7 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
         <p>
           Lesson plans generated by LessonDeck are licensed for your personal classroom use only.
           Redistribution, resale, or publishing on third-party marketplaces (including Teachers Pay Teachers) is prohibited.
-          See our <a href="#" className="underline hover:text-gray-800">Terms of Service</a> for details.
+          See our <a href="/terms" className="underline hover:text-gray-800 dark:hover:text-gray-200">Terms of Service</a> for details.
         </p>
       </div>
     </div>
