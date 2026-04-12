@@ -22,10 +22,18 @@ export const US_STATES = [
   'West Virginia', 'Wisconsin', 'Wyoming', 'District of Columbia',
 ]
 
-export const PLANS_PER_MONTH = 15
-export const BURST_PACK_PLANS = 5
+export const PRICING_TIERS = {
+  starter: { name: 'Starter', price: 9.99, interval: 'month' as const, plansPerMonth: 15, model: 'GPT-3.5 Turbo' },
+  professional: { name: 'Professional', price: 19.99, interval: 'month' as const, plansPerMonth: 50, model: 'GPT-4' },
+  district: { name: 'District', price: null, interval: 'year' as const, plansPerMonth: Infinity, model: 'GPT-4' },
+}
+
+export type PricingTier = keyof typeof PRICING_TIERS
+
 export const BURST_PACK_PRICE = 5
-export const ANNUAL_PRICE = 49
-export const DISTRICT_PRICE_PER_SEAT = 29
-export const DISTRICT_MIN_SEATS = 50
+export const BURST_PACK_PLANS = 5
+export const FREE_TRIAL_PLANS = 3
 export const REFERRAL_BONUS_PLANS = 5
+
+/** @deprecated Use PRICING_TIERS[tier].plansPerMonth instead */
+export const PLANS_PER_MONTH = 15
