@@ -48,6 +48,18 @@ export {
 export type { DbReferral } from './referrals'
 
 export {
+  createUnit,
+  getUnit,
+  listUnits,
+  updateUnit,
+  deleteUnit,
+  addLessonToUnit,
+  removeLessonFromUnit,
+  reorderLessons,
+} from './units'
+export type { DbUnitPlan, DbUnitPlanLesson, UnitPlanWithLessons } from './units'
+
+export {
   listTemplates,
   getTemplateById,
   createTemplate,
