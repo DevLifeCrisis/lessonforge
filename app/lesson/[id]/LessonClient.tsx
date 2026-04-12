@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -38,6 +38,31 @@ export default function LessonClient({ plan }: LessonClientProps) {
   const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null)
   const [showExportMenu, setShowExportMenu] = useState(false)
   const [title, setTitle] = useState(plan.title)
+  const exportRef = useRef<HTMLDivElement>(null)
+
+  // Close export dropdown on click outside (#34)
+  useEffect(() => {
+    if (!showExportMenu) return
+    const handleClickOutside = (e: MouseEvent) => {
+      if (exportRef.current && !exportRef.current.contains(e.target as Node)) {
+        setShowExportMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showExportMenu])
+
+  // Unsaved changes warning (#65)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [hasUnsavedChanges])
 
   const editor = useEditor({
     extensions: [
@@ -52,6 +77,9 @@ export default function LessonClient({ plan }: LessonClientProps) {
         class: 'prose prose-sm sm:prose max-w-none focus:outline-none min-h-[400px] p-4 sm:p-6',
       },
     },
+    onUpdate: () => {
+      setHasUnsavedChanges(true)
+    },
   })
 
   const handleSave = useCallback(async () => {
@@ -65,6 +93,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
         body: JSON.stringify({ title, htmlContent }),
       })
       setSaved(true)
+      setHasUnsavedChanges(false)
       setTimeout(() => setSaved(false), 3000)
     } catch (err) {
       console.error('Save failed:', err)
@@ -127,7 +156,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
           type="text"
           value={title}
           onChange={e => setTitle(e.target.value)}
-          className="w-full text-2xl sm:text-3xl font-bold text-gray-900 border-none outline-none bg-transparent focus:ring-2 focus:ring-indigo-200 rounded-lg px-2 py-1"
+          className="w-full text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white border-none outline-none bg-transparent focus:ring-2 focus:ring-indigo-200 rounded-lg px-2 py-1"
           placeholder="Lesson title..."
         />
 
@@ -152,11 +181,13 @@ export default function LessonClient({ plan }: LessonClientProps) {
       </div>
 
       {/* Editor Toolbar */}
-      <div className="bg-white border border-gray-200 rounded-t-xl px-3 py-2 flex flex-wrap items-center gap-1">
+      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-t-xl px-3 py-2 flex flex-wrap items-center gap-1">
         <button
           onClick={() => editor?.chain().focus().toggleBold().run()}
           className={`p-2 rounded-lg text-sm transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${editor?.isActive('bold') ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'}`}
           title="Bold"
+          aria-label="Toggle bold"
+          aria-pressed={editor?.isActive('bold') ?? false}
         >
           <Bold className="w-4 h-4" />
         </button>
@@ -164,6 +195,8 @@ export default function LessonClient({ plan }: LessonClientProps) {
           onClick={() => editor?.chain().focus().toggleItalic().run()}
           className={`p-2 rounded-lg text-sm transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${editor?.isActive('italic') ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'}`}
           title="Italic"
+          aria-label="Toggle italic"
+          aria-pressed={editor?.isActive('italic') ?? false}
         >
           <Italic className="w-4 h-4" />
         </button>
@@ -171,6 +204,8 @@ export default function LessonClient({ plan }: LessonClientProps) {
           onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
           className={`p-2 rounded-lg text-sm transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${editor?.isActive('heading', { level: 2 }) ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'}`}
           title="Heading"
+          aria-label="Toggle heading"
+          aria-pressed={editor?.isActive('heading', { level: 2 }) ?? false}
         >
           <Heading2 className="w-4 h-4" />
         </button>
@@ -178,6 +213,8 @@ export default function LessonClient({ plan }: LessonClientProps) {
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
           className={`p-2 rounded-lg text-sm transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${editor?.isActive('bulletList') ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'}`}
           title="Bullet List"
+          aria-label="Toggle bullet list"
+          aria-pressed={editor?.isActive('bulletList') ?? false}
         >
           <List className="w-4 h-4" />
         </button>
@@ -187,6 +224,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
           className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center disabled:opacity-40"
           disabled={!editor?.can().undo()}
           title="Undo"
+          aria-label="Undo"
         >
           <Undo className="w-4 h-4" />
         </button>
@@ -195,6 +233,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
           className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center disabled:opacity-40"
           disabled={!editor?.can().redo()}
           title="Redo"
+          aria-label="Redo"
         >
           <Redo className="w-4 h-4" />
         </button>
@@ -204,7 +243,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
         {/* Action buttons */}
         <div className="flex items-center gap-2">
           {/* Export dropdown */}
-          <div className="relative">
+          <div className="relative" ref={exportRef}>
             <button
               onClick={() => setShowExportMenu(v => !v)}
               disabled={isExporting}
@@ -267,7 +306,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
       </div>
 
       {/* Editor */}
-      <div className="bg-white border border-t-0 border-gray-200 rounded-b-xl min-h-[500px]">
+      <div className="bg-white dark:bg-gray-900 border border-t-0 border-gray-200 dark:border-gray-700 rounded-b-xl min-h-[500px]">
         <EditorContent editor={editor} className="focus-within:ring-2 focus-within:ring-indigo-200 rounded-b-xl" />
       </div>
 

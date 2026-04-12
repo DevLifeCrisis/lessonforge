@@ -1,14 +1,22 @@
 'use client'
 
-import Image from 'next/image'
+import FallbackImage from '@/components/FallbackImage'
 import Link from 'next/link'
 import { Plus, BookOpen, TrendingUp, Clock, Sparkles, Library, Gift } from 'lucide-react'
 import UsageMeter from '@/components/UsageMeter'
+import OnboardingModal from '@/components/OnboardingModal'
 import LessonPlanCard from '@/components/LessonPlanCard'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner'
 import type { LessonPlan, UserProfile } from '@/lib/storage'
 import type { Session } from 'next-auth'
 import { PRICING_TIERS, FREE_TRIAL_PLANS } from '@/lib/constants'
+
+function getGreeting(): string {
+  const hour = new Date().getHours()
+  if (hour >= 5 && hour < 12) return 'Good morning'
+  if (hour >= 12 && hour < 17) return 'Good afternoon'
+  return 'Good evening'
+}
 
 interface DashboardClientProps {
   user: Session['user']
@@ -16,9 +24,10 @@ interface DashboardClientProps {
   recentPlans: LessonPlan[]
   totalPlans: number
   emailVerified: boolean
+  onboardingCompleted: boolean
 }
 
-export default function DashboardClient({ user, profile, recentPlans, totalPlans, emailVerified }: DashboardClientProps) {
+export default function DashboardClient({ user, profile, recentPlans, totalPlans, emailVerified, onboardingCompleted }: DashboardClientProps) {
   const isActive = profile?.subscriptionStatus === 'active'
   const isTrial = profile?.subscriptionStatus === 'trial'
   const canCreate = isActive || isTrial
@@ -37,6 +46,11 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      {/* Onboarding Modal — shown once for new users */}
+      {!onboardingCompleted && (
+        <OnboardingModal userName={firstName} />
+      )}
+
       {/* Email Verification Banner */}
       <EmailVerificationBanner emailVerified={emailVerified} />
 
@@ -44,10 +58,10 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
       <div className="mb-8 sm:mb-12">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-              Good morning, {firstName}! 👋
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+              {getGreeting()}, {firstName}! 👋
             </h1>
-            <p className="text-gray-500 mt-1">
+            <p className="text-gray-500 dark:text-gray-400 mt-1">
               {isActive
                 ? `You have ${plansRemaining} plans left this month`
                 : isTrial
@@ -91,7 +105,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
       {isTrial && trialPlansLeft === 0 && (
         <div className="mb-8 relative rounded-2xl overflow-hidden">
           <div className="absolute inset-0">
-            <Image
+            <FallbackImage
               src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&q=80"
               alt="Teachers collaborating"
               fill
@@ -123,7 +137,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
       {!isActive && !isTrial && (
         <div className="mb-8 relative rounded-2xl overflow-hidden">
           <div className="absolute inset-0">
-            <Image
+            <FallbackImage
               src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&q=80"
               alt="Teachers collaborating"
               fill
@@ -153,35 +167,35 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
           <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center mb-3">
             <BookOpen className="w-5 h-5 text-indigo-600" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{totalPlans}</div>
-          <div className="text-sm text-gray-500 mt-0.5">Total Plans</div>
+          <div className="text-2xl font-bold text-gray-900 dark:text-white">{totalPlans}</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Total Plans</div>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
           <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center mb-3">
             <TrendingUp className="w-5 h-5 text-green-600" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{profile?.plansUsedThisMonth || 0}</div>
-          <div className="text-sm text-gray-500 mt-0.5">Used This Month</div>
+          <div className="text-2xl font-bold text-gray-900 dark:text-white">{profile?.plansUsedThisMonth || 0}</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Used This Month</div>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
           <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center mb-3">
             <Clock className="w-5 h-5 text-amber-600" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">
+          <div className="text-2xl font-bold text-gray-900 dark:text-white">
             {isTrial ? trialPlansLeft : plansRemaining}
           </div>
-          <div className="text-sm text-gray-500 mt-0.5">Plans Remaining</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Plans Remaining</div>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
           <div className="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center mb-3">
             <Sparkles className="w-5 h-5 text-purple-600" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{profile?.burstPlans || 0}</div>
-          <div className="text-sm text-gray-500 mt-0.5">Burst Plans</div>
+          <div className="text-2xl font-bold text-gray-900 dark:text-white">{profile?.burstPlans || 0}</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Burst Plans</div>
         </div>
       </div>
 
@@ -189,7 +203,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
         {/* Recent Plans */}
         <div className="lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-gray-900 text-lg">Recent Lesson Plans</h2>
+            <h2 className="font-bold text-gray-900 dark:text-white text-lg">Recent Lesson Plans</h2>
             <Link href="/library" className="text-sm text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
               View all
               <Library className="w-4 h-4" />
@@ -278,7 +292,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
           {/* Quick Create */}
           {canCreate && (
             <div className="relative rounded-xl overflow-hidden">
-              <Image
+              <FallbackImage
                 src="https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=600&q=80"
                 alt="Books and education"
                 width={400}

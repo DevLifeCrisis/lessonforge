@@ -89,7 +89,7 @@ export default function PricingClient({ isAuthenticated, currentPlan }: PricingC
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
       {/* Header */}
       <div className="text-center mb-12">
-        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
+        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-4">
           Simple, transparent pricing
         </h1>
         <p className="text-lg text-gray-600 max-w-2xl mx-auto">
@@ -101,7 +101,7 @@ export default function PricingClient({ isAuthenticated, currentPlan }: PricingC
       {/* Pricing Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 mb-16">
         {/* Starter */}
-        <div className="relative bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 flex flex-col">
+        <div className="relative bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 sm:p-8 flex flex-col">
           {currentPlan === 'starter' && (
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-indigo-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
               Current Plan
@@ -199,7 +199,7 @@ export default function PricingClient({ isAuthenticated, currentPlan }: PricingC
         </div>
 
         {/* District */}
-        <div className="relative bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 flex flex-col">
+        <div className="relative bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 sm:p-8 flex flex-col">
           {currentPlan === 'district' && (
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-indigo-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
               Current Plan

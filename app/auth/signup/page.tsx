@@ -159,6 +159,7 @@ function SignUpForm() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -200,8 +201,8 @@ function SignUpForm() {
 
           <p className="text-center text-xs text-gray-500 mt-4">
             By creating an account, you agree to our{' '}
-            <a href="#" className="underline">Terms of Service</a> and{' '}
-            <a href="#" className="underline">Privacy Policy</a>.
+            <Link href="/terms" className="underline">Terms of Service</Link> and{' '}
+            <Link href="/privacy" className="underline">Privacy Policy</Link>.
             Generated content is licensed for classroom use only.
           </p>
 

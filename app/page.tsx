@@ -248,21 +248,24 @@ export default function LandingPage() {
             {[
               {
                 name: 'Sarah M.',
-                role: '5th Grade Teacher, Texas',
+                role: 'Beta User — 5th Grade, Texas',
                 text: 'I used to spend Sunday nights planning lessons. Now I do it in 10 minutes on Friday. The standards alignment is spot-on for TEKS.',
-                avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80',
+                initials: 'SM',
+                color: 'bg-pink-500',
               },
               {
                 name: 'David K.',
-                role: '8th Grade Science, Ohio',
+                role: 'Beta User — 8th Grade Science, Ohio',
                 text: 'The differentiation strategies are what sold me. I have 8 IEP students and the accommodations LessonDeck generates are actually useful.',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80',
+                initials: 'DK',
+                color: 'bg-emerald-500',
               },
               {
                 name: 'Maria L.',
-                role: 'High School English, California',
+                role: 'Beta User — HS English, California',
                 text: 'Our whole department switched to LessonDeck. The district bulk pricing made it easy to get admin buy-in. Best $29/seat I\'ve seen.',
-                avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80',
+                initials: 'ML',
+                color: 'bg-amber-500',
               },
             ].map((t) => (
               <div key={t.name} className="bg-indigo-900/50 border border-indigo-800 rounded-2xl p-6">
@@ -273,13 +276,8 @@ export default function LandingPage() {
                 </div>
                 <p className="text-indigo-100 mb-6 text-sm leading-relaxed">&ldquo;{t.text}&rdquo;</p>
                 <div className="flex items-center gap-3">
-                  <div className="relative w-10 h-10 rounded-full overflow-hidden">
-                    <Image
-                      src={t.avatar}
-                      alt={t.name}
-                      fill
-                      className="object-cover"
-                    />
+                  <div className={`w-10 h-10 rounded-full ${t.color} flex items-center justify-center`}>
+                    <span className="text-white text-sm font-bold">{t.initials}</span>
                   </div>
                   <div>
                     <div className="font-semibold text-white text-sm">{t.name}</div>
@@ -474,7 +472,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-gray-950 text-gray-400 py-12">
+      <footer role="contentinfo" className="bg-gray-950 text-gray-400 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div className="col-span-2 md:col-span-1">
@@ -505,9 +503,9 @@ export default function LandingPage() {
             <div>
               <h4 className="font-semibold text-white text-sm mb-3">Legal</h4>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Terms of Service</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">IP Policy</a></li>
+                <li><Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
+                <li><Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
+                <li><Link href="/terms" className="hover:text-white transition-colors">IP Policy</Link></li>
               </ul>
             </div>
           </div>
