@@ -103,6 +103,19 @@ export const reorderQuestionsSchema = z.object({
   questionIds: z.array(z.string().uuid()).min(1).max(200),
 }).strict()
 
+export const recordResultSchema = z.object({
+  student_name: z.string().min(1).max(200),
+  score: z.number().int().min(0),
+  total_points: z.number().int().min(0),
+  time_taken_minutes: z.number().int().min(0).nullable().optional(),
+  answers: z.array(z.object({
+    questionId: z.string().uuid(),
+    answer: z.string().max(5000),
+    isCorrect: z.boolean(),
+    points: z.number().int().min(0),
+  })).nullable().optional(),
+}).strict()
+
 export const lessonPutSchema = z.object({
   title: z.string().max(500).optional(),
   grade: z.string().max(100).optional(),

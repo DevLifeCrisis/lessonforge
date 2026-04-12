@@ -125,3 +125,16 @@ export {
   // Join query
   getAssessmentWithQuestions,
 } from './assessments'
+
+export {
+  // Types
+  type DbAssessmentResult,
+  type AnswerEntry,
+  type AssessmentStats,
+  type QuestionStat,
+
+  // CRUD
+  recordResult,
+  getResultsForAssessment,
+  getAssessmentStats,
+} from './assessment-results'
