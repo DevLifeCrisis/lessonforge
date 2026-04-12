@@ -7,6 +7,7 @@ import UsageMeter from '@/components/UsageMeter'
 import LessonPlanCard from '@/components/LessonPlanCard'
 import type { LessonPlan, UserProfile } from '@/lib/storage'
 import type { Session } from 'next-auth'
+import { PRICING_TIERS, FREE_TRIAL_PLANS } from '@/lib/constants'
 
 interface DashboardClientProps {
   user: Session['user']
@@ -17,7 +18,20 @@ interface DashboardClientProps {
 
 export default function DashboardClient({ user, profile, recentPlans, totalPlans }: DashboardClientProps) {
   const isActive = profile?.subscriptionStatus === 'active'
+  const isTrial = profile?.subscriptionStatus === 'trial'
+  const canCreate = isActive || isTrial
   const firstName = (user.name || user.email || 'Teacher').split(' ')[0]
+
+  // Calculate plan-specific limits
+  const tier = profile?.subscriptionPlan || 'starter'
+  const tierConfig = PRICING_TIERS[tier]
+  const monthlyLimit = tierConfig ? tierConfig.plansPerMonth : 15
+  const plansRemaining = isActive
+    ? Math.max(0, monthlyLimit - (profile?.plansUsedThisMonth || 0))
+    : 0
+  const trialPlansLeft = isTrial
+    ? Math.max(0, FREE_TRIAL_PLANS - (profile?.totalPlansCreated || 0))
+    : 0
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
@@ -30,11 +44,13 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
             </h1>
             <p className="text-gray-500 mt-1">
               {isActive
-                ? `You have ${Math.max(0, 15 - (profile?.plansUsedThisMonth || 0))} plans left this month`
-                : 'Activate your subscription to start generating lesson plans'}
+                ? `You have ${plansRemaining} plans left this month`
+                : isTrial
+                  ? `You have ${trialPlansLeft} free trial plan${trialPlansLeft !== 1 ? 's' : ''} remaining`
+                  : 'Subscribe to start generating lesson plans'}
             </p>
           </div>
-          {isActive && (
+          {canCreate && (
             <Link
               href="/create"
               className="flex items-center justify-center gap-2 bg-indigo-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-indigo-700 transition-colors min-h-[48px]"
@@ -46,8 +62,28 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
         </div>
       </div>
 
-      {/* Subscription Banner */}
-      {!isActive && (
+      {/* Trial Banner */}
+      {isTrial && trialPlansLeft > 0 && (
+        <div className="mb-8 bg-amber-50 border border-amber-200 rounded-2xl p-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div className="flex-1">
+              <h3 className="font-bold text-amber-900">Free Trial</h3>
+              <p className="text-amber-700 text-sm mt-1">
+                You have {trialPlansLeft} of {FREE_TRIAL_PLANS} free trial plans remaining. Subscribe for unlimited monthly plans.
+              </p>
+            </div>
+            <Link
+              href="/pricing"
+              className="bg-indigo-600 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-indigo-700 transition-colors text-sm whitespace-nowrap min-h-[44px] flex items-center"
+            >
+              View Plans
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Trial Exhausted Banner */}
+      {isTrial && trialPlansLeft === 0 && (
         <div className="mb-8 relative rounded-2xl overflow-hidden">
           <div className="absolute inset-0">
             <Image
@@ -64,15 +100,47 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
                 <Sparkles className="w-6 h-6 text-white" />
               </div>
               <div className="flex-1 text-white">
-                <h3 className="font-bold text-lg">Activate Your Subscription</h3>
-                <p className="text-indigo-200 text-sm mt-1">Get 15 AI-generated lesson plans per month for $49/year</p>
+                <h3 className="font-bold text-lg">Your free trial is complete</h3>
+                <p className="text-indigo-200 text-sm mt-1">Subscribe to continue creating AI-powered lesson plans</p>
               </div>
-              <a
-                href="mailto:support@lessondeck.app?subject=Activate Subscription"
+              <Link
+                href="/pricing"
                 className="bg-white text-indigo-700 font-semibold px-6 py-3 rounded-xl hover:bg-indigo-50 transition-colors text-sm whitespace-nowrap min-h-[48px] flex items-center"
               >
-                Activate Now — $49/yr
-              </a>
+                Choose a Plan
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Subscription Banner (inactive, non-trial) */}
+      {!isActive && !isTrial && (
+        <div className="mb-8 relative rounded-2xl overflow-hidden">
+          <div className="absolute inset-0">
+            <Image
+              src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&q=80"
+              alt="Teachers collaborating"
+              fill
+              className="object-cover"
+            />
+            <div className="absolute inset-0 bg-indigo-900/80" />
+          </div>
+          <div className="relative p-6 sm:p-8">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                <Sparkles className="w-6 h-6 text-white" />
+              </div>
+              <div className="flex-1 text-white">
+                <h3 className="font-bold text-lg">Start Your Subscription</h3>
+                <p className="text-indigo-200 text-sm mt-1">Get up to 50 AI-generated lesson plans per month starting at $9.99/mo</p>
+              </div>
+              <Link
+                href="/pricing"
+                className="bg-white text-indigo-700 font-semibold px-6 py-3 rounded-xl hover:bg-indigo-50 transition-colors text-sm whitespace-nowrap min-h-[48px] flex items-center"
+              >
+                View Plans
+              </Link>
             </div>
           </div>
         </div>
@@ -80,20 +148,36 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {[
-          { icon: BookOpen, label: 'Total Plans', value: totalPlans, color: 'indigo' },
-          { icon: TrendingUp, label: 'Used This Month', value: profile?.plansUsedThisMonth || 0, color: 'green' },
-          { icon: Clock, label: 'Plans Remaining', value: Math.max(0, 15 - (profile?.plansUsedThisMonth || 0)), color: 'amber' },
-          { icon: Sparkles, label: 'Burst Plans', value: profile?.burstPlans || 0, color: 'purple' },
-        ].map(stat => (
-          <div key={stat.label} className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
-            <div className={`w-10 h-10 bg-${stat.color}-100 rounded-xl flex items-center justify-center mb-3`}>
-              <stat.icon className={`w-5 h-5 text-${stat.color}-600`} />
-            </div>
-            <div className="text-2xl font-bold text-gray-900">{stat.value}</div>
-            <div className="text-sm text-gray-500 mt-0.5">{stat.label}</div>
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+          <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center mb-3">
+            <BookOpen className="w-5 h-5 text-indigo-600" />
           </div>
-        ))}
+          <div className="text-2xl font-bold text-gray-900">{totalPlans}</div>
+          <div className="text-sm text-gray-500 mt-0.5">Total Plans</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+          <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center mb-3">
+            <TrendingUp className="w-5 h-5 text-green-600" />
+          </div>
+          <div className="text-2xl font-bold text-gray-900">{profile?.plansUsedThisMonth || 0}</div>
+          <div className="text-sm text-gray-500 mt-0.5">Used This Month</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+          <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center mb-3">
+            <Clock className="w-5 h-5 text-amber-600" />
+          </div>
+          <div className="text-2xl font-bold text-gray-900">
+            {isTrial ? trialPlansLeft : plansRemaining}
+          </div>
+          <div className="text-sm text-gray-500 mt-0.5">Plans Remaining</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+          <div className="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center mb-3">
+            <Sparkles className="w-5 h-5 text-purple-600" />
+          </div>
+          <div className="text-2xl font-bold text-gray-900">{profile?.burstPlans || 0}</div>
+          <div className="text-sm text-gray-500 mt-0.5">Burst Plans</div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -114,7 +198,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
               </div>
               <h3 className="font-semibold text-gray-900 mb-2">No lesson plans yet</h3>
               <p className="text-gray-500 text-sm mb-6">Generate your first AI-powered lesson plan in seconds</p>
-              {isActive ? (
+              {canCreate ? (
                 <Link
                   href="/create"
                   className="inline-flex items-center gap-2 bg-indigo-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-indigo-700 transition-colors min-h-[48px]"
@@ -123,7 +207,12 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
                   Create First Plan
                 </Link>
               ) : (
-                <p className="text-sm text-gray-400">Activate your subscription to get started</p>
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center gap-2 bg-indigo-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-indigo-700 transition-colors min-h-[48px]"
+                >
+                  Subscribe to Get Started
+                </Link>
               )}
             </div>
           ) : (
@@ -149,8 +238,9 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
           {isActive && (
             <UsageMeter
               plansUsed={profile?.plansUsedThisMonth || 0}
-              monthlyLimit={15}
+              monthlyLimit={monthlyLimit === Infinity ? 999 : monthlyLimit}
               burstPlans={profile?.burstPlans || 0}
+              planName={tierConfig?.name}
             />
           )}
 
@@ -181,7 +271,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
           </div>
 
           {/* Quick Create */}
-          {isActive && (
+          {canCreate && (
             <div className="relative rounded-xl overflow-hidden">
               <Image
                 src="https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=600&q=80"
