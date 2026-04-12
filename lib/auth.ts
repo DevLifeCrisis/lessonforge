@@ -37,14 +37,29 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async jwt({ token, user }) {
+      // On initial sign-in, seed the token with the user object
       if (user) {
         token.id = user.id
-        token.role = (user as { role?: string }).role
-        token.subscriptionStatus = (user as { subscriptionStatus?: string }).subscriptionStatus
-        token.plansUsedThisMonth = (user as { plansUsedThisMonth?: number }).plansUsedThisMonth
-        token.burstPlans = (user as { burstPlans?: number }).burstPlans
-        token.referralCode = (user as { referralCode?: string }).referralCode
       }
+
+      // Always fetch fresh user data from Supabase on every JWT invocation
+      // so that role changes, subscription updates, and plan counts stay current
+      if (token.id) {
+        try {
+          const { data: { user: freshUser } } = await supabaseAdmin.auth.admin.getUserById(token.id as string)
+          if (freshUser) {
+            const meta = freshUser.user_metadata as Record<string, unknown>
+            token.role = (meta.role as string) || 'teacher'
+            token.subscriptionStatus = (meta.subscriptionStatus as string) || 'inactive'
+            token.plansUsedThisMonth = (meta.plansUsedThisMonth as number) || 0
+            token.burstPlans = (meta.burstPlans as number) || 0
+            token.referralCode = (meta.referralCode as string) || ''
+          }
+        } catch {
+          // If Supabase is unreachable, keep stale token data rather than failing
+        }
+      }
+
       return token
     },
     async session({ session, token }) {

@@ -8,7 +8,7 @@ AI-powered lesson plan generator for K-12 teachers. Generate standards-aligned, 
 - **Supabase** (Auth + Storage for lesson plans)
 - **NextAuth v4** (Session management)
 - **TipTap** (Rich text editor)
-- **jsPDF + html2canvas** (PDF export)
+- **@react-pdf/renderer** (PDF export)
 - **Vercel** (Deployment)
 
 ## Environment Variables
@@ -40,15 +40,17 @@ The app stores:
 
 ## Admin Account
 
-Seed the admin account by calling the setup endpoint after first deploy:
+Seed the admin account via the Supabase Dashboard: create a user and set `role: "admin"` in `user_metadata`.
+
+Alternatively, call the signup endpoint after first deploy:
 
 ```bash
 curl -X POST https://your-domain.com/api/signup \
   -H "Content-Type: application/json" \
-  -d '{"email":"MrNorthbound@gmail.com","password":"Jade@12!","name":"Admin"}'
+  -d '{"email":"admin@example.com","password":"<STRONG_PASSWORD>","name":"Admin"}'
 ```
 
-Or use the Supabase Dashboard to create the user and set `role: "admin"` in user_metadata.
+Then promote the user to admin via the Supabase Dashboard.
 
 ## Development
 

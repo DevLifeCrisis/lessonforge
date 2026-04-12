@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth'
 import { generateLessonPlan } from '@/lib/ai'
 import { canCreatePlan, incrementPlansUsed, saveLessonPlan, getUserProfile } from '@/lib/storage'
 import { rateLimit, getRequestIdentifier } from '@/lib/rateLimit'
+import { sanitizeContent } from '@/lib/sanitize'
+import { safeErrorResponse } from '@/lib/safe-error'
 
 // Input length limits
 const MAX_TOPIC_LEN = 500
@@ -18,7 +20,7 @@ export async function POST(req: NextRequest) {
   try {
     // Rate limiting: 20 generations per hour per IP
     const identifier = getRequestIdentifier(req, 'generate')
-    const rl = rateLimit(identifier, { limit: 20, windowMs: 60 * 60 * 1000 })
+    const rl = await rateLimit(identifier, { limit: 20, windowMs: 60 * 60 * 1000 })
     if (!rl.allowed) {
       return NextResponse.json(
         { error: 'Too many requests. Please try again later.' },
@@ -64,6 +66,9 @@ export async function POST(req: NextRequest) {
 
     // Generate lesson plan
     const generated = await generateLessonPlan({ grade, subject, standardsState, topic, duration })
+
+    // Sanitize AI-generated HTML to prevent XSS
+    generated.htmlContent = sanitizeContent(generated.htmlContent)
 
     // Save to storage if requested
     let savedPlan = null
@@ -120,8 +125,6 @@ export async function POST(req: NextRequest) {
       }
     })
   } catch (err) {
-    const error = err as Error
-    console.error('Generate error:', error)
-    return NextResponse.json({ error: 'Generation failed. Please try again.' }, { status: 500 })
+    return safeErrorResponse(err, 'Generation failed. Please try again.')
   }
 }

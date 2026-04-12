@@ -2,9 +2,20 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { getUserProfile, updateUserProfile } from '@/lib/storage'
+import { rateLimit, getRequestIdentifier } from '@/lib/rateLimit'
+import { safeErrorResponse } from '@/lib/safe-error'
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const identifier = getRequestIdentifier(req, 'profile-get')
+    const rl = await rateLimit(identifier, { limit: 60, windowMs: 60 * 1000 })
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } }
+      )
+    }
+
     const session = await getServerSession(authOptions)
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -13,20 +24,28 @@ export async function GET() {
     const profile = await getUserProfile(session.user.id)
     return NextResponse.json({ profile })
   } catch (err) {
-    const error = err as Error
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return safeErrorResponse(err, 'Failed to load profile.')
   }
 }
 
 export async function PATCH(req: NextRequest) {
   try {
+    const identifier = getRequestIdentifier(req, 'profile-patch')
+    const rl = await rateLimit(identifier, { limit: 20, windowMs: 60 * 1000 })
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } }
+      )
+    }
+
     const session = await getServerSession(authOptions)
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const updates = await req.json() as Record<string, string | number | boolean>
-    
+
     // Only allow safe updates — subscriptionStatus and burstPlans must ONLY be set server-side via admin/webhook
     const safeUpdates: Record<string, string | number | boolean> = {}
 
@@ -54,7 +73,6 @@ export async function PATCH(req: NextRequest) {
     const profile = await getUserProfile(session.user.id)
     return NextResponse.json({ profile })
   } catch (err) {
-    const error = err as Error
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return safeErrorResponse(err, 'Failed to update profile.')
   }
 }
