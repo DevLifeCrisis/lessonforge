@@ -97,8 +97,47 @@
 .prose li { margin-bottom: 0.25em; }
 .prose strong { font-weight: 700; }
 
+/* Focus-visible ring for accessibility (#60) */
+*:focus-visible {
+  outline: 2px solid #4F46E5;
+  outline-offset: 2px;
+}
+
+/* Remove default outline since we handle it with focus-visible */
+*:focus:not(:focus-visible) {
+  outline: none;
+}
+
 @media print {
-  .no-print {
+  .no-print,
+  nav,
+  footer,
+  .no-print-sidebar {
     display: none !important;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Clean printing for lesson content */
+  .prose {
+    max-width: 100% !important;
+    font-size: 12pt !important;
+  }
+
+  a {
+    text-decoration: none !important;
+    color: black !important;
+  }
+
+  @page {
+    margin: 1in;
   }
 }

@@ -157,6 +157,8 @@ export default function LessonClient({ plan }: LessonClientProps) {
           onClick={() => editor?.chain().focus().toggleBold().run()}
           className={`p-2 rounded-lg text-sm transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${editor?.isActive('bold') ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'}`}
           title="Bold"
+          aria-label="Toggle bold"
+          aria-pressed={editor?.isActive('bold') ?? false}
         >
           <Bold className="w-4 h-4" />
         </button>
@@ -164,6 +166,8 @@ export default function LessonClient({ plan }: LessonClientProps) {
           onClick={() => editor?.chain().focus().toggleItalic().run()}
           className={`p-2 rounded-lg text-sm transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${editor?.isActive('italic') ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'}`}
           title="Italic"
+          aria-label="Toggle italic"
+          aria-pressed={editor?.isActive('italic') ?? false}
         >
           <Italic className="w-4 h-4" />
         </button>
@@ -171,6 +175,8 @@ export default function LessonClient({ plan }: LessonClientProps) {
           onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
           className={`p-2 rounded-lg text-sm transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${editor?.isActive('heading', { level: 2 }) ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'}`}
           title="Heading"
+          aria-label="Toggle heading"
+          aria-pressed={editor?.isActive('heading', { level: 2 }) ?? false}
         >
           <Heading2 className="w-4 h-4" />
         </button>
@@ -178,6 +184,8 @@ export default function LessonClient({ plan }: LessonClientProps) {
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
           className={`p-2 rounded-lg text-sm transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${editor?.isActive('bulletList') ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'}`}
           title="Bullet List"
+          aria-label="Toggle bullet list"
+          aria-pressed={editor?.isActive('bulletList') ?? false}
         >
           <List className="w-4 h-4" />
         </button>
@@ -187,6 +195,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
           className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center disabled:opacity-40"
           disabled={!editor?.can().undo()}
           title="Undo"
+          aria-label="Undo"
         >
           <Undo className="w-4 h-4" />
         </button>
@@ -195,6 +204,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
           className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center disabled:opacity-40"
           disabled={!editor?.can().redo()}
           title="Redo"
+          aria-label="Redo"
         >
           <Redo className="w-4 h-4" />
         </button>
