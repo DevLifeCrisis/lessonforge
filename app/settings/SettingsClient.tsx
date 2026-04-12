@@ -94,13 +94,13 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-      <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-8">Settings</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-8">Settings</h1>
 
       {/* Profile */}
-      <section className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 mb-6">
+      <section className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-5 sm:p-6 mb-6">
         <div className="flex items-center gap-3 mb-5">
           <User className="w-5 h-5 text-indigo-600" />
-          <h2 className="font-semibold text-gray-900">Account</h2>
+          <h2 className="font-semibold text-gray-900 dark:text-white">Account</h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -123,7 +123,7 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
       </section>
 
       {/* Subscription */}
-      <section className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 mb-6">
+      <section className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-5 sm:p-6 mb-6">
         <div className="flex items-center gap-3 mb-5">
           <CreditCard className="w-5 h-5 text-indigo-600" />
           <h2 className="font-semibold text-gray-900">Subscription</h2>
@@ -186,7 +186,7 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
       </section>
 
       {/* Burst Packs */}
-      <section id="burst" className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 mb-6">
+      <section id="burst" className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-5 sm:p-6 mb-6">
         <div className="flex items-center gap-3 mb-5">
           <Zap className="w-5 h-5 text-amber-500" />
           <h2 className="font-semibold text-gray-900">Burst Packs</h2>
@@ -220,7 +220,7 @@ export default function SettingsClient({ user, profile }: SettingsClientProps) {
       </section>
 
       {/* Referral Program */}
-      <section className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 mb-6">
+      <section className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-5 sm:p-6 mb-6">
         <div className="flex items-center gap-3 mb-5">
           <Gift className="w-5 h-5 text-green-600" />
           <h2 className="font-semibold text-gray-900">Referral Program</h2>

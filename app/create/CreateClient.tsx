@@ -74,7 +74,7 @@ export default function CreateClient({ profile, isAdmin }: CreateClientProps) {
     placeholder: string
   }) => (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1.5">
+      <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
         {label}
       </label>
       <div className="relative">
@@ -83,7 +83,7 @@ export default function CreateClient({ profile, isAdmin }: CreateClientProps) {
           value={value}
           onChange={e => onChange(e.target.value)}
           required
-          className="w-full appearance-none px-4 py-3 pr-10 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 bg-white min-h-[48px]"
+          className="w-full appearance-none px-4 py-3 pr-10 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 min-h-[48px]"
         >
           <option value="">{placeholder}</option>
           {options.map(opt => (
@@ -101,7 +101,7 @@ export default function CreateClient({ profile, isAdmin }: CreateClientProps) {
         {/* Form */}
         <div>
           <div className="mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Create Lesson Plan</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">Create Lesson Plan</h1>
             <p className="text-gray-500">Fill in the details and our AI will generate a complete lesson plan in seconds.</p>
           </div>
 
@@ -189,7 +189,7 @@ export default function CreateClient({ profile, isAdmin }: CreateClientProps) {
                   id="duration"
                   value={form.duration}
                   onChange={e => setForm(f => ({ ...f, duration: e.target.value }))}
-                  className="w-full appearance-none px-4 py-3 pr-10 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 bg-white min-h-[48px]"
+                  className="w-full appearance-none px-4 py-3 pr-10 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 min-h-[48px]"
                 >
                   <option>30 minutes</option>
                   <option>45 minutes</option>

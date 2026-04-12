@@ -88,7 +88,7 @@ export default function LibraryClient({ plans: initialPlans }: LibraryClientProp
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">My Library</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">My Library</h1>
           <p className="text-gray-500 mt-1">{plans.length} lesson plan{plans.length !== 1 ? 's' : ''}</p>
         </div>
         <Link
@@ -110,7 +110,7 @@ export default function LibraryClient({ plans: initialPlans }: LibraryClientProp
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search lesson plans..."
-              className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm min-h-[44px]"
+              className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm min-h-[44px]"
             />
           </div>
           {grades.length > 1 && (

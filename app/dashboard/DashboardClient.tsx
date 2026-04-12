@@ -10,6 +10,13 @@ import type { LessonPlan, UserProfile } from '@/lib/storage'
 import type { Session } from 'next-auth'
 import { PRICING_TIERS, FREE_TRIAL_PLANS } from '@/lib/constants'
 
+function getGreeting(): string {
+  const hour = new Date().getHours()
+  if (hour >= 5 && hour < 12) return 'Good morning'
+  if (hour >= 12 && hour < 17) return 'Good afternoon'
+  return 'Good evening'
+}
+
 interface DashboardClientProps {
   user: Session['user']
   profile: UserProfile | null
@@ -44,10 +51,10 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
       <div className="mb-8 sm:mb-12">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-              Good morning, {firstName}! 👋
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+              {getGreeting()}, {firstName}! 👋
             </h1>
-            <p className="text-gray-500 mt-1">
+            <p className="text-gray-500 dark:text-gray-400 mt-1">
               {isActive
                 ? `You have ${plansRemaining} plans left this month`
                 : isTrial
@@ -153,35 +160,35 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
           <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center mb-3">
             <BookOpen className="w-5 h-5 text-indigo-600" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{totalPlans}</div>
-          <div className="text-sm text-gray-500 mt-0.5">Total Plans</div>
+          <div className="text-2xl font-bold text-gray-900 dark:text-white">{totalPlans}</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Total Plans</div>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
           <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center mb-3">
             <TrendingUp className="w-5 h-5 text-green-600" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{profile?.plansUsedThisMonth || 0}</div>
-          <div className="text-sm text-gray-500 mt-0.5">Used This Month</div>
+          <div className="text-2xl font-bold text-gray-900 dark:text-white">{profile?.plansUsedThisMonth || 0}</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Used This Month</div>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
           <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center mb-3">
             <Clock className="w-5 h-5 text-amber-600" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">
+          <div className="text-2xl font-bold text-gray-900 dark:text-white">
             {isTrial ? trialPlansLeft : plansRemaining}
           </div>
-          <div className="text-sm text-gray-500 mt-0.5">Plans Remaining</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Plans Remaining</div>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
           <div className="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center mb-3">
             <Sparkles className="w-5 h-5 text-purple-600" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{profile?.burstPlans || 0}</div>
-          <div className="text-sm text-gray-500 mt-0.5">Burst Plans</div>
+          <div className="text-2xl font-bold text-gray-900 dark:text-white">{profile?.burstPlans || 0}</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Burst Plans</div>
         </div>
       </div>
 
@@ -189,7 +196,7 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
         {/* Recent Plans */}
         <div className="lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-gray-900 text-lg">Recent Lesson Plans</h2>
+            <h2 className="font-bold text-gray-900 dark:text-white text-lg">Recent Lesson Plans</h2>
             <Link href="/library" className="text-sm text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
               View all
               <Library className="w-4 h-4" />

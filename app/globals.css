@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* TipTap editor styles */
 .ProseMirror {
   outline: none;
@@ -87,6 +89,29 @@
 .ProseMirror table th {
   background-color: #f9fafb;
   font-weight: 600;
+}
+
+/* Dark mode for TipTap editor */
+.dark .ProseMirror {
+  color: #e5e7eb;
+}
+
+.dark .ProseMirror p.is-editor-empty:first-child::before {
+  color: #6b7280;
+}
+
+.dark .ProseMirror blockquote {
+  border-left-color: #6366f1;
+  color: #9ca3af;
+}
+
+.dark .ProseMirror table td,
+.dark .ProseMirror table th {
+  border-color: #4b5563;
+}
+
+.dark .ProseMirror table th {
+  background-color: #1f2937;
 }
 
 /* Prose styles for lesson content */

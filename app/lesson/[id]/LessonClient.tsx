@@ -127,7 +127,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
           type="text"
           value={title}
           onChange={e => setTitle(e.target.value)}
-          className="w-full text-2xl sm:text-3xl font-bold text-gray-900 border-none outline-none bg-transparent focus:ring-2 focus:ring-indigo-200 rounded-lg px-2 py-1"
+          className="w-full text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white border-none outline-none bg-transparent focus:ring-2 focus:ring-indigo-200 rounded-lg px-2 py-1"
           placeholder="Lesson title..."
         />
 
@@ -152,7 +152,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
       </div>
 
       {/* Editor Toolbar */}
-      <div className="bg-white border border-gray-200 rounded-t-xl px-3 py-2 flex flex-wrap items-center gap-1">
+      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-t-xl px-3 py-2 flex flex-wrap items-center gap-1">
         <button
           onClick={() => editor?.chain().focus().toggleBold().run()}
           className={`p-2 rounded-lg text-sm transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${editor?.isActive('bold') ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'}`}
@@ -277,7 +277,7 @@ export default function LessonClient({ plan }: LessonClientProps) {
       </div>
 
       {/* Editor */}
-      <div className="bg-white border border-t-0 border-gray-200 rounded-b-xl min-h-[500px]">
+      <div className="bg-white dark:bg-gray-900 border border-t-0 border-gray-200 dark:border-gray-700 rounded-b-xl min-h-[500px]">
         <EditorContent editor={editor} className="focus-within:ring-2 focus-within:ring-indigo-200 rounded-b-xl" />
       </div>
 
