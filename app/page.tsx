@@ -503,9 +503,9 @@ export default function LandingPage() {
             <div>
               <h4 className="font-semibold text-white text-sm mb-3">Legal</h4>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Terms of Service</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">IP Policy</a></li>
+                <li><Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
+                <li><Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
+                <li><Link href="/terms" className="hover:text-white transition-colors">IP Policy</Link></li>
               </ul>
             </div>
           </div>

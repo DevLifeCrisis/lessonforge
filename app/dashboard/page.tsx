@@ -17,6 +17,10 @@ export default async function DashboardPage() {
 
   const emailVerified = Boolean(supaUser.data?.user?.email_confirmed_at)
 
+  // Check onboarding status from user metadata
+  const userMeta = supaUser.data?.user?.user_metadata as Record<string, unknown> | undefined
+  const onboardingCompleted = Boolean(userMeta?.onboardingCompleted)
+
   return (
     <DashboardClient
       user={session.user}
@@ -24,6 +28,7 @@ export default async function DashboardPage() {
       recentPlans={recentPlans.slice(0, 6)}
       totalPlans={recentPlans.length}
       emailVerified={emailVerified}
+      onboardingCompleted={onboardingCompleted}
     />
   )
 }

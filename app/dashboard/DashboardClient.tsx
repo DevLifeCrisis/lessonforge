@@ -4,6 +4,7 @@ import FallbackImage from '@/components/FallbackImage'
 import Link from 'next/link'
 import { Plus, BookOpen, TrendingUp, Clock, Sparkles, Library, Gift } from 'lucide-react'
 import UsageMeter from '@/components/UsageMeter'
+import OnboardingModal from '@/components/OnboardingModal'
 import LessonPlanCard from '@/components/LessonPlanCard'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner'
 import type { LessonPlan, UserProfile } from '@/lib/storage'
@@ -23,9 +24,10 @@ interface DashboardClientProps {
   recentPlans: LessonPlan[]
   totalPlans: number
   emailVerified: boolean
+  onboardingCompleted: boolean
 }
 
-export default function DashboardClient({ user, profile, recentPlans, totalPlans, emailVerified }: DashboardClientProps) {
+export default function DashboardClient({ user, profile, recentPlans, totalPlans, emailVerified, onboardingCompleted }: DashboardClientProps) {
   const isActive = profile?.subscriptionStatus === 'active'
   const isTrial = profile?.subscriptionStatus === 'trial'
   const canCreate = isActive || isTrial
@@ -44,6 +46,11 @@ export default function DashboardClient({ user, profile, recentPlans, totalPlans
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      {/* Onboarding Modal — shown once for new users */}
+      {!onboardingCompleted && (
+        <OnboardingModal userName={firstName} />
+      )}
+
       {/* Email Verification Banner */}
       <EmailVerificationBanner emailVerified={emailVerified} />
 

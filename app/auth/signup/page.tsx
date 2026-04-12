@@ -201,8 +201,8 @@ function SignUpForm() {
 
           <p className="text-center text-xs text-gray-500 mt-4">
             By creating an account, you agree to our{' '}
-            <a href="#" className="underline">Terms of Service</a> and{' '}
-            <a href="#" className="underline">Privacy Policy</a>.
+            <Link href="/terms" className="underline">Terms of Service</Link> and{' '}
+            <Link href="/privacy" className="underline">Privacy Policy</Link>.
             Generated content is licensed for classroom use only.
           </p>
 
