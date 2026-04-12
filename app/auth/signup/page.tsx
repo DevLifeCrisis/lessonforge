@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { signIn } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -46,18 +45,8 @@ function SignUpForm() {
         return
       }
 
-      // Sign in automatically
-      const signInResult = await signIn('credentials', {
-        email: form.email,
-        password: form.password,
-        redirect: false,
-      })
-
-      if (signInResult?.error) {
-        router.push('/auth/signin')
-      } else {
-        router.push('/dashboard')
-      }
+      // Redirect to email verification page (email is no longer auto-confirmed)
+      router.push('/auth/verify-email')
     } catch {
       setError('Something went wrong. Please try again.')
     } finally {
