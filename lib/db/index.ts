@@ -1,3 +1,51 @@
+// Database query layer — all Supabase table access goes through here.
+// No raw Supabase queries in API routes or components.
+
+export {
+  getProfile,
+  upsertProfile,
+  updateProfile,
+} from './profiles'
+export type { DbProfile } from './profiles'
+
+export {
+  getLessonById,
+  listLessons,
+  createLesson,
+  createLessonWithId,
+  updateLesson,
+  deleteLesson,
+} from './lessons'
+export type { DbLessonPlan } from './lessons'
+
+export {
+  getSubscription,
+  upsertSubscription,
+  updateSubscriptionStatus,
+} from './subscriptions'
+export type { DbSubscription } from './subscriptions'
+
+export {
+  getUsage,
+  ensureUsageRow,
+  incrementPlansGenerated,
+  incrementBurstUsed,
+  getBurstBalance,
+  upsertBurstBalance,
+  decrementBurstBalance,
+  addBurstPlans,
+} from './usage'
+export type { DbUsage, DbBurstBalance } from './usage'
+
+export {
+  createReferral,
+  findReferralByCode,
+  getReferralsByReferrer,
+  completeReferral,
+  findReferrerByCode,
+} from './referrals'
+export type { DbReferral } from './referrals'
+
 export {
   // Types
   type District,
