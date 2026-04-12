@@ -76,6 +76,7 @@ export default function OnboardingModal({ userName }: OnboardingModalProps) {
           type="text"
           value={name}
           onChange={e => setName(e.target.value)}
+          maxLength={100}
           className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           placeholder="Ms. Johnson"
         />

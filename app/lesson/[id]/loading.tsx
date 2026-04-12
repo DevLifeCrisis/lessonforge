@@ -20,11 +20,11 @@ export default function LessonLoading() {
       {/* Editor skeleton */}
       <div className="bg-white dark:bg-gray-900 border border-t-0 border-gray-200 dark:border-gray-700 rounded-b-xl min-h-[500px] p-6">
         <div className="space-y-3">
-          {[...Array(12)].map((_, i) => (
+          {['w-3/4', 'w-full', 'w-5/6', 'w-2/3', 'w-full', 'w-4/5', 'w-3/4', 'w-full', 'w-5/6', 'w-2/3', 'w-full', 'w-4/5'].map((width, i) => (
             <div
               key={i}
-              className="bg-gray-200 dark:bg-gray-800 rounded animate-pulse"
-              style={{ height: '16px', width: `${60 + Math.random() * 40}%` }}
+              className={`${width} bg-gray-200 dark:bg-gray-800 rounded animate-pulse`}
+              style={{ height: '16px' }}
             />
           ))}
         </div>

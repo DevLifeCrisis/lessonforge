@@ -13,11 +13,6 @@ export default function Navbar() {
   const { data: session } = useSession()
   const pathname = usePathname()
 
-  // Hide Navbar on auth pages (#30)
-  if (pathname?.startsWith('/auth/')) {
-    return null
-  }
-
   // Close mobile menu on navigation (#36)
   useEffect(() => {
     setIsOpen(false)
@@ -31,6 +26,11 @@ export default function Navbar() {
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
+
+  // Hide Navbar on auth pages (#30) — must be AFTER all hooks
+  if (pathname?.startsWith('/auth/')) {
+    return null
+  }
 
   const navLinks = session ? [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },

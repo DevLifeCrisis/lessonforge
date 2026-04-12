@@ -142,6 +142,7 @@ export default function SettingsClient({ user, profile, memberSince }: SettingsC
                   value={nameValue}
                   onChange={e => setNameValue(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') handleSaveName() }}
+                  maxLength={100}
                   className="flex-1 px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   autoFocus
                   disabled={savingName}
