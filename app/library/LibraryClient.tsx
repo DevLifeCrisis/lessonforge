@@ -5,6 +5,8 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Search, Plus, BookOpen, Filter } from 'lucide-react'
 import LessonPlanCard from '@/components/LessonPlanCard'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import { useToast } from '@/components/ui/ToastProvider'
 import type { LessonPlan } from '@/lib/storage'
 
 interface LibraryClientProps {
@@ -16,19 +18,39 @@ export default function LibraryClient({ plans: initialPlans }: LibraryClientProp
   const [search, setSearch] = useState('')
   const [filterGrade, setFilterGrade] = useState('')
   const [filterSubject, setFilterSubject] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<LessonPlan | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const { toast } = useToast()
 
-  const handleDelete = useCallback(async (id: string) => {
-    if (!confirm('Are you sure you want to delete this lesson plan?')) return
+  const handleDeleteRequest = useCallback((id: string) => {
+    const plan = plans.find(p => p.id === id)
+    if (plan) setDeleteTarget(plan)
+  }, [plans])
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
 
     try {
-      const res = await fetch(`/api/lessons/${id}`, { method: 'DELETE' })
+      const res = await fetch(`/api/lessons/${deleteTarget.id}`, { method: 'DELETE' })
       if (res.ok) {
-        setPlans(prev => prev.filter(p => p.id !== id))
+        setPlans(prev => prev.filter(p => p.id !== deleteTarget.id))
+        toast('Lesson plan deleted successfully.', 'success')
+      } else {
+        const data = await res.json().catch(() => null)
+        toast(data?.error || 'Failed to delete lesson plan.', 'error')
       }
-    } catch (err) {
-      console.error('Delete failed:', err)
+    } catch {
+      toast('Something went wrong. Please try again.', 'error')
+    } finally {
+      setDeleting(false)
+      setDeleteTarget(null)
     }
-  }, [])
+  }, [deleteTarget, toast])
+
+  const handleDeleteCancel = useCallback(() => {
+    if (!deleting) setDeleteTarget(null)
+  }, [deleting])
 
   const filtered = plans.filter(plan => {
     const matchesSearch = !search ||
@@ -47,6 +69,22 @@ export default function LibraryClient({ plans: initialPlans }: LibraryClientProp
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete lesson plan"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.title}"? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        loading={deleting}
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleDeleteCancel}
+      />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
@@ -140,7 +178,7 @@ export default function LibraryClient({ plans: initialPlans }: LibraryClientProp
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map(plan => (
-            <LessonPlanCard key={plan.id} plan={plan} onDelete={handleDelete} />
+            <LessonPlanCard key={plan.id} plan={plan} onDelete={handleDeleteRequest} />
           ))}
         </div>
       )}
