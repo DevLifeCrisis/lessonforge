@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
       user_metadata: {
         name,
         role: 'teacher',
-        subscriptionStatus: 'inactive',
+        subscriptionStatus: 'trial',
         plansUsedThisMonth: 0,
         burstPlans: 0,
         referralCode: myReferralCode,

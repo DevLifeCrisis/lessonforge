@@ -53,9 +53,12 @@ export async function POST(req: NextRequest) {
 
     // Check if user is admin (admins have unlimited plans)
     if (profile.role !== 'admin') {
-      const { allowed, reason } = await canCreatePlan(session.user.id)
+      const { allowed, reason, isTrial } = await canCreatePlan(session.user.id)
       if (!allowed) {
-        return NextResponse.json({ error: reason }, { status: 403 })
+        return NextResponse.json({
+          error: reason,
+          code: isTrial ? 'TRIAL_EXHAUSTED' : 'LIMIT_REACHED',
+        }, { status: 403 })
       }
     }
 
@@ -83,20 +86,28 @@ export async function POST(req: NextRequest) {
 
       // Increment usage counter (not for admins)
       if (profile.role !== 'admin') {
-        const MONTHLY_LIMIT = 15
-        if (profile.plansUsedThisMonth < MONTHLY_LIMIT) {
+        if (profile.subscriptionStatus === 'trial') {
+          // Trial users: just increment total (tracked by incrementPlansUsed)
           await incrementPlansUsed(session.user.id)
         } else {
-          // Use burst plan
-          const { supabaseAdmin } = await import('@/lib/supabase')
-          const { data: { user } } = await supabaseAdmin.auth.admin.getUserById(session.user.id)
-          const meta = user?.user_metadata as Record<string, unknown>
-          await supabaseAdmin.auth.admin.updateUserById(session.user.id, {
-            user_metadata: {
-              ...meta,
-              burstPlans: Math.max(0, ((meta.burstPlans as number) || 0) - 1),
-            }
-          })
+          const { PRICING_TIERS } = await import('@/lib/constants')
+          const tier = ((profile as unknown as Record<string, unknown>).subscriptionPlan as string) || 'starter'
+          const tierConfig = PRICING_TIERS[tier as keyof typeof PRICING_TIERS]
+          const monthlyLimit = tierConfig ? tierConfig.plansPerMonth : 15
+          if (profile.plansUsedThisMonth < monthlyLimit) {
+            await incrementPlansUsed(session.user.id)
+          } else {
+            // Use burst plan
+            const { supabaseAdmin } = await import('@/lib/supabase')
+            const { data: { user } } = await supabaseAdmin.auth.admin.getUserById(session.user.id)
+            const meta = user?.user_metadata as Record<string, unknown>
+            await supabaseAdmin.auth.admin.updateUserById(session.user.id, {
+              user_metadata: {
+                ...meta,
+                burstPlans: Math.max(0, ((meta.burstPlans as number) || 0) - 1),
+              }
+            })
+          }
         }
       }
     }
