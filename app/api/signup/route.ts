@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { v4 as uuidv4 } from 'uuid'
 import { rateLimit, getRequestIdentifier } from '@/lib/rateLimit'
+import { getPendingInviteByEmail, acceptDistrictInvite } from '@/lib/db'
 
 export async function POST(req: NextRequest) {
   try {
@@ -59,6 +60,16 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 })
+    }
+
+    // Check for pending district invite and auto-join
+    try {
+      const pendingInvite = await getPendingInviteByEmail(email)
+      if (pendingInvite) {
+        await acceptDistrictInvite(pendingInvite.id, data.user.id)
+      }
+    } catch {
+      // Non-fatal: invite join failure shouldn't block signup
     }
 
     // If referred, give referrer bonus plans
