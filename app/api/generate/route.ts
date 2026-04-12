@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
           await incrementPlansUsed(session.user.id)
         } else {
           const { PRICING_TIERS } = await import('@/lib/constants')
-          const tier = (profile as Record<string, unknown>).subscriptionPlan as string || 'starter'
+          const tier = ((profile as unknown as Record<string, unknown>).subscriptionPlan as string) || 'starter'
           const tierConfig = PRICING_TIERS[tier as keyof typeof PRICING_TIERS]
           const monthlyLimit = tierConfig ? tierConfig.plansPerMonth : 15
           if (profile.plansUsedThisMonth < monthlyLimit) {

@@ -126,7 +126,8 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
 async function handlePaymentSucceeded(invoice: Stripe.Invoice) {
   // Only reset usage for subscription invoices (not one-time)
-  if (!invoice.subscription) return
+  const invoiceData = invoice as unknown as Record<string, unknown>
+  if (!invoiceData.subscription) return
 
   const userId = await findUserByCustomerId(invoice.customer as string)
   if (!userId) return
@@ -138,7 +139,8 @@ async function handlePaymentSucceeded(invoice: Stripe.Invoice) {
 }
 
 async function handlePaymentFailed(invoice: Stripe.Invoice) {
-  if (!invoice.subscription) return
+  const invoiceData = invoice as unknown as Record<string, unknown>
+  if (!invoiceData.subscription) return
 
   const userId = await findUserByCustomerId(invoice.customer as string)
   if (!userId) return
