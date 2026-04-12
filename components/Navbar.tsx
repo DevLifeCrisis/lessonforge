@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useSession, signOut } from 'next-auth/react'
 import { usePathname } from 'next/navigation'
-import { Menu, X, BookOpen, Plus, Library, Settings, LogOut, LayoutDashboard, Shield, CreditCard } from 'lucide-react'
+import { Menu, X, BookOpen, Plus, Library, Settings, LogOut, LayoutDashboard, Shield, CreditCard, FileText, Calendar, Layers } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 
 export default function Navbar() {
@@ -35,7 +35,10 @@ export default function Navbar() {
   const navLinks = session ? [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/create', label: 'New Plan', icon: Plus },
+    { href: '/templates', label: 'Templates', icon: FileText },
     { href: '/library', label: 'My Library', icon: Library },
+    { href: '/calendar', label: 'Calendar', icon: Calendar },
+    { href: '/units', label: 'Units', icon: Layers },
     { href: '/pricing', label: 'Pricing', icon: CreditCard },
     { href: '/settings', label: 'Settings', icon: Settings },
     ...(session.user.role === 'admin' ? [{ href: '/admin', label: 'Admin', icon: Shield }] : []),

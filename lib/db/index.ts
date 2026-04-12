@@ -47,6 +47,14 @@ export {
 export type { DbReferral } from './referrals'
 
 export {
+  listTemplates,
+  getTemplateById,
+  createTemplate,
+  deleteTemplate,
+} from './templates'
+export type { DbTemplate, TemplateFilters } from './templates'
+
+export {
   // Types
   type District,
   type DistrictMember,
