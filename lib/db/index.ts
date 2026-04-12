@@ -11,6 +11,7 @@ export type { DbProfile } from './profiles'
 export {
   getLessonById,
   listLessons,
+  getLessonsByDateRange,
   createLesson,
   createLessonWithId,
   updateLesson,
