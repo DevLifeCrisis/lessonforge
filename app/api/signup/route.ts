@@ -3,12 +3,14 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { v4 as uuidv4 } from 'uuid'
 import { rateLimit, getRequestIdentifier } from '@/lib/rateLimit'
 import { getPendingInviteByEmail, acceptDistrictInvite } from '@/lib/db'
+import { parseBody, signupSchema } from '@/lib/validation'
+import { safeErrorResponse } from '@/lib/safe-error'
 
 export async function POST(req: NextRequest) {
   try {
     // Rate limiting: 5 signup attempts per 15 minutes per IP
     const identifier = getRequestIdentifier(req, 'signup')
-    const rl = rateLimit(identifier, { limit: 5, windowMs: 15 * 60 * 1000 })
+    const rl = await rateLimit(identifier, { limit: 5, windowMs: 15 * 60 * 1000 })
     if (!rl.allowed) {
       return NextResponse.json(
         { error: 'Too many signup attempts. Please try again later.' },
@@ -16,26 +18,29 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const { email, password, name, referralCode } = await req.json() as {
-      email: string
-      password: string
-      name: string
-      referralCode?: string
-    }
+    const parsed = await parseBody(req, signupSchema)
+    if (parsed.error) return parsed.error
 
-    if (!email || !password || !name) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
-    }
+    const { email, password, name, referralCode } = parsed.data
 
-    // Check if referral code is valid
+    // Check if referral code is valid — paginated with 10-page cap
     let referrerId: string | undefined
     if (referralCode) {
-      const { data: users } = await supabaseAdmin.auth.admin.listUsers()
-      const referrer = users?.users?.find(u => 
-        u.user_metadata?.referralCode === referralCode
-      )
-      if (referrer) {
-        referrerId = referrer.id
+      const MAX_PAGES = 10
+      const PER_PAGE = 100
+      for (let page = 1; page <= MAX_PAGES; page++) {
+        const { data: { users } } = await supabaseAdmin.auth.admin.listUsers({
+          page,
+          perPage: PER_PAGE,
+        })
+        if (!users || users.length === 0) break
+        const referrer = users.find(u =>
+          u.user_metadata?.referralCode === referralCode
+        )
+        if (referrer) {
+          referrerId = referrer.id
+          break
+        }
       }
     }
 
@@ -59,7 +64,7 @@ export async function POST(req: NextRequest) {
     })
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 })
+      return NextResponse.json({ error: 'Signup failed. Please try again.' }, { status: 400 })
     }
 
     // Check for pending district invite and auto-join
@@ -86,13 +91,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       userId: data.user.id,
       message: 'Account created successfully'
     })
   } catch (err) {
-    const error = err as Error
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return safeErrorResponse(err, 'Signup failed. Please try again later.')
   }
 }

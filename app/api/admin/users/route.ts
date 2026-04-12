@@ -1,11 +1,22 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getUserProfile } from '@/lib/storage'
+import { rateLimit, getRequestIdentifier } from '@/lib/rateLimit'
+import { safeErrorResponse } from '@/lib/safe-error'
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const identifier = getRequestIdentifier(req, 'admin-users')
+    const rl = await rateLimit(identifier, { limit: 30, windowMs: 60 * 1000 })
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } }
+      )
+    }
+
     const session = await getServerSession(authOptions)
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -36,7 +47,6 @@ export async function GET() {
 
     return NextResponse.json({ users: enrichedUsers })
   } catch (err) {
-    const error = err as Error
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return safeErrorResponse(err, 'Failed to load users.')
   }
 }

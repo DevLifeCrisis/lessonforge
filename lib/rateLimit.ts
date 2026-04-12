@@ -1,15 +1,12 @@
 /**
- * Simple in-memory rate limiter.
- * Uses a Map keyed by identifier (IP or userId) storing { count, windowStart }.
- * Not distributed — resets on server restart. For production scale, swap with Upstash Redis.
+ * Rate limiter with Upstash Redis (primary) and in-memory fallback.
+ * Falls back to local Map when UPSTASH_REDIS_REST_URL is not configured.
  */
 
-interface RateEntry {
-  count: number
-  windowStart: number
-}
+import { Ratelimit } from '@upstash/ratelimit'
+import { Redis } from '@upstash/redis'
 
-const store = new Map<string, RateEntry>()
+// ── Types ───────────────────────────────────────────────
 
 export interface RateLimitConfig {
   /** Max requests allowed per window */
@@ -24,29 +21,73 @@ export interface RateLimitResult {
   resetAt: number
 }
 
-export function rateLimit(identifier: string, config: RateLimitConfig): RateLimitResult {
+// ── In-memory fallback ──────────────────────────────────
+
+interface RateEntry {
+  count: number
+  windowStart: number
+}
+
+const memStore = new Map<string, RateEntry>()
+
+function memoryRateLimit(identifier: string, config: RateLimitConfig): RateLimitResult {
   const now = Date.now()
-  const entry = store.get(identifier)
+  const entry = memStore.get(identifier)
 
   if (!entry || now - entry.windowStart > config.windowMs) {
-    // New window
-    store.set(identifier, { count: 1, windowStart: now })
+    memStore.set(identifier, { count: 1, windowStart: now })
     return { allowed: true, remaining: config.limit - 1, resetAt: now + config.windowMs }
   }
 
   if (entry.count >= config.limit) {
-    return {
-      allowed: false,
-      remaining: 0,
-      resetAt: entry.windowStart + config.windowMs,
-    }
+    return { allowed: false, remaining: 0, resetAt: entry.windowStart + config.windowMs }
   }
 
   entry.count += 1
-  return {
-    allowed: true,
-    remaining: config.limit - entry.count,
-    resetAt: entry.windowStart + config.windowMs,
+  return { allowed: true, remaining: config.limit - entry.count, resetAt: entry.windowStart + config.windowMs }
+}
+
+// ── Upstash-backed limiter cache ────────────────────────
+
+const upstashLimiters = new Map<string, Ratelimit>()
+
+function getUpstashLimiter(prefix: string, config: RateLimitConfig): Ratelimit {
+  const key = `${prefix}:${config.limit}:${config.windowMs}`
+  let limiter = upstashLimiters.get(key)
+  if (!limiter) {
+    const windowSec = Math.max(1, Math.ceil(config.windowMs / 1000))
+    limiter = new Ratelimit({
+      redis: Redis.fromEnv(),
+      limiter: Ratelimit.slidingWindow(config.limit, `${windowSec} s`),
+      prefix: `rl:${prefix}`,
+    })
+    upstashLimiters.set(key, limiter)
+  }
+  return limiter
+}
+
+// ── Public API ──────────────────────────────────────────
+
+const useUpstash = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
+
+export async function rateLimit(identifier: string, config: RateLimitConfig): Promise<RateLimitResult> {
+  if (!useUpstash) {
+    return memoryRateLimit(identifier, config)
+  }
+
+  try {
+    const prefix = identifier.split(':')[0] || 'default'
+    const limiter = getUpstashLimiter(prefix, config)
+    const result = await limiter.limit(identifier)
+    return {
+      allowed: result.success,
+      remaining: result.remaining,
+      resetAt: result.reset,
+    }
+  } catch (err) {
+    // Upstash failure → fall back to memory so the app doesn't break
+    console.error('[rate-limit] Upstash error, falling back to memory:', err)
+    return memoryRateLimit(identifier, config)
   }
 }
 
